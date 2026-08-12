@@ -323,52 +323,28 @@ class SystemAPI extends AbstractAPI {
 	 * @return array
 	 */
 	public function getDatabaseUpdates(): array {
-		require_once ROOT_DIR . '/sys/DBMaintenance/library_location_updates.php';
-		$library_location_updates = getLibraryLocationUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/summon_updates.php';
-		$summonUpdates = getSummonUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/cloud_library_updates.php';
-		$cloudLibraryUpdates = getCloudLibraryUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/grapes_web_builder_updates.php';
-		$grapesWebBuilderUpdates = getGrapesWebBuilderUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/heycentric_updates.php';
-		$heycentricUpdates = getHeyCentricUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/community_engagement_updates.php';
-		$communityEngagementUpdates = getCommunityEngagementUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/talpa_updates.php';
-		$talpaUpdates = getTalpaUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/hoopla_version2_updates.php';
-		$hooplaVersion2Updates = getHooplaVersion2Updates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/pay360_updates.php';
-		$pay360Updates = getPay360Updates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/gale_updates.php';
-		$galeUpdates = getGaleUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/aspen_event_registration_updates.php';
-		$aspenEventRegistrationUpdates = getAspenEventRegistrationUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/aspen_event_waiting_list_updates.php';
-		$aspenEventWaitingListUpdates = getAspenEventWaitingListUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/aspen_event_notification_updates.php';
-		$aspenEventNotificationUpdates = getAspenEventNotificationUpdates();
-		require_once ROOT_DIR . '/sys/DBMaintenance/daily_usage_updates.php';
-		$dailyUsageUpdates = getDailyUsageUpdates();
-
-		//having these on separate lines should make merges easier to manage
-		$baseUpdates = array_merge(
-			$library_location_updates, 
-			$summonUpdates, 
-			$cloudLibraryUpdates, 
-			$grapesWebBuilderUpdates, 
-			$communityEngagementUpdates, 
-			$talpaUpdates, 
-			$heycentricUpdates,
-			$hooplaVersion2Updates,
-			$pay360Updates,
-			$galeUpdates,
-			$aspenEventRegistrationUpdates,
-			$aspenEventWaitingListUpdates,
-			$aspenEventNotificationUpdates,
-			$dailyUsageUpdates
-		);
+		$updateFileNames = [
+			'library_location_updates',
+			'summon_updates',
+			'cloud_library_updates',
+			'grapes_web_builder_updates',
+			'community_engagement_updates',
+			'talpa_updates',
+			'heycentric_updates',
+			'hoopla_version2_updates',
+			'pay360_updates',
+			'gale_updates',
+			'aspen_event_registration_updates',
+			'aspen_event_waiting_list_updates',
+			'aspen_event_notification_updates',
+			'daily_usage_updates',
+		];
+		$baseUpdates = [];
+		foreach ($updateFileNames as $updateFileName) {
+			require_once ROOT_DIR . "/sys/DBMaintenance/$updateFileName.php";
+			$updateFunction = 'get' . str_replace('_', '', ucwords($updateFileName, '_'));
+			$baseUpdates = array_merge($baseUpdates, $updateFunction());
+		}
 
 		$baseUpdates = array_merge($baseUpdates, $this->getVersionUpdates());
 
