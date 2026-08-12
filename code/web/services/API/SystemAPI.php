@@ -346,7 +346,8 @@ class SystemAPI extends AbstractAPI {
 			$baseUpdates = array_merge($baseUpdates, $updateFunction());
 		}
 
-		$baseUpdates = array_merge($baseUpdates, $this->getVersionUpdates());
+		require_once ROOT_DIR . '/sys/DBMaintenance/DatabaseUpdateLoader.php';
+		$baseUpdates = array_merge($baseUpdates, DatabaseUpdateLoader::getVersionUpdates());
 
 		//Get Plugin Updates
 		global $plugins;
@@ -357,59 +358,6 @@ class SystemAPI extends AbstractAPI {
 		}
 
 		return $baseUpdates;
-	}
-
-	private static ?array $_versionUpdates = null;
-
-	private function getVersionUpdates(): array {
-		if (self::$_versionUpdates !== null) {
-			return self::$_versionUpdates;
-		}
-		require_once ROOT_DIR . '/sys/Utils/StringUtils.php';
-		$versionUpdatesPath = ROOT_DIR . '/sys/DBMaintenance/version_updates';
-		$versionUpdates = [];
-		foreach (scandir($versionUpdatesPath, SCANDIR_SORT_ASCENDING) as $versionEntry) {
-			$isVersionDirectory = $versionEntry != '.' && $versionEntry != '..' && is_dir("$versionUpdatesPath/$versionEntry");
-			if ($isVersionDirectory) {
-				$versionUpdates = array_merge($versionUpdates, $this->getUpdatesFromVersionDirectory("$versionUpdatesPath/$versionEntry"));
-				continue;
-			}
-			$isVersionUpdateFile = is_file("$versionUpdatesPath/$versionEntry") && StringUtils::endsWith($versionEntry, '.php');
-			if (!$isVersionUpdateFile) {
-				continue;
-			}
-			$versionUpdates = array_merge($versionUpdates, $this->getUpdatesFromVersionFile($versionUpdatesPath, $versionEntry));
-		}
-		self::$_versionUpdates = $versionUpdates;
-		return $versionUpdates;
-	}
-
-	private function getUpdatesFromVersionFile(string $versionUpdatesPath, string $updateFile): array {
-		include_once "$versionUpdatesPath/$updateFile";
-		$version = substr($updateFile, 0, strrpos($updateFile, '.'));
-		$updateFunction = 'getUpdates' . str_replace('.', '_', $version);
-		return $updateFunction();
-	}
-
-	private function getUpdatesFromVersionDirectory(string $versionDirectoryPath): array {
-		$updates = [];
-		foreach (scandir($versionDirectoryPath, SCANDIR_SORT_ASCENDING) as $updateFile) {
-			$isUpdateFile = is_file("$versionDirectoryPath/$updateFile") && StringUtils::endsWith($updateFile, '.php');
-			if (!$isUpdateFile) {
-				continue;
-			}
-			$updatesFromFile = include "$versionDirectoryPath/$updateFile";
-			if (!is_array($updatesFromFile)) {
-				continue;
-			}
-			foreach ($updatesFromFile as $updateKey => $update) {
-				if (!is_array($update)) {
-					continue;
-				}
-				$updates[$updateKey] = $update;
-			}
-		}
-		return $updates;
 	}
 
 	/**
