@@ -370,20 +370,7 @@ class SystemAPI extends AbstractAPI {
 			$dailyUsageUpdates
 		);
 
-		//Get version updates
-		require_once ROOT_DIR . '/sys/Utils/StringUtils.php';
-		$versionUpdates = scandir(ROOT_DIR . '/sys/DBMaintenance/version_updates', SCANDIR_SORT_ASCENDING);
-		foreach ($versionUpdates as $updateFile) {
-			if (is_file(ROOT_DIR . '/sys/DBMaintenance/version_updates/' . $updateFile)) {
-				if (StringUtils::endsWith($updateFile, '.php')) {
-					include_once ROOT_DIR . "/sys/DBMaintenance/version_updates/$updateFile";
-					$version = substr($updateFile, 0, strrpos($updateFile, '.'));
-					$updateFunction = 'getUpdates' . str_replace('.', '_', $version);
-					$updates = $updateFunction();
-					$baseUpdates = array_merge($baseUpdates, $updates);
-				}
-			}
-		}
+		$baseUpdates = array_merge($baseUpdates, $this->getVersionUpdates());
 
 		//Get Plugin Updates
 		global $plugins;
@@ -394,6 +381,27 @@ class SystemAPI extends AbstractAPI {
 		}
 
 		return $baseUpdates;
+	}
+
+	private function getVersionUpdates(): array {
+		require_once ROOT_DIR . '/sys/Utils/StringUtils.php';
+		$versionUpdatesPath = ROOT_DIR . '/sys/DBMaintenance/version_updates';
+		$versionUpdates = [];
+		foreach (scandir($versionUpdatesPath, SCANDIR_SORT_ASCENDING) as $versionEntry) {
+			$isVersionUpdateFile = is_file("$versionUpdatesPath/$versionEntry") && StringUtils::endsWith($versionEntry, '.php');
+			if (!$isVersionUpdateFile) {
+				continue;
+			}
+			$versionUpdates = array_merge($versionUpdates, $this->getUpdatesFromVersionFile($versionUpdatesPath, $versionEntry));
+		}
+		return $versionUpdates;
+	}
+
+	private function getUpdatesFromVersionFile(string $versionUpdatesPath, string $updateFile): array {
+		include_once "$versionUpdatesPath/$updateFile";
+		$version = substr($updateFile, 0, strrpos($updateFile, '.'));
+		$updateFunction = 'getUpdates' . str_replace('.', '_', $version);
+		return $updateFunction();
 	}
 
 	/**
