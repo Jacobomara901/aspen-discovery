@@ -323,31 +323,8 @@ class SystemAPI extends AbstractAPI {
 	 * @return array
 	 */
 	public function getDatabaseUpdates(): array {
-		$updateFileNames = [
-			'library_location_updates',
-			'summon_updates',
-			'cloud_library_updates',
-			'grapes_web_builder_updates',
-			'community_engagement_updates',
-			'talpa_updates',
-			'heycentric_updates',
-			'hoopla_version2_updates',
-			'pay360_updates',
-			'gale_updates',
-			'aspen_event_registration_updates',
-			'aspen_event_waiting_list_updates',
-			'aspen_event_notification_updates',
-			'daily_usage_updates',
-		];
-		$baseUpdates = [];
-		foreach ($updateFileNames as $updateFileName) {
-			require_once ROOT_DIR . "/sys/DBMaintenance/$updateFileName.php";
-			$updateFunction = 'get' . str_replace('_', '', ucwords($updateFileName, '_'));
-			$baseUpdates = array_merge($baseUpdates, $updateFunction());
-		}
-
 		require_once ROOT_DIR . '/sys/DBMaintenance/DatabaseUpdateLoader.php';
-		$baseUpdates = array_merge($baseUpdates, DatabaseUpdateLoader::getVersionUpdates());
+		$baseUpdates = array_merge(DatabaseUpdateLoader::getFeatureUpdates(), DatabaseUpdateLoader::getVersionUpdates());
 
 		//Get Plugin Updates
 		global $plugins;

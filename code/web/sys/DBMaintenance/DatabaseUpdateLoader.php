@@ -5,6 +5,32 @@ require_once ROOT_DIR . '/sys/Utils/StringUtils.php';
 class DatabaseUpdateLoader {
 	private static ?array $_versionUpdates = null;
 
+	public static function getFeatureUpdates(): array {
+		$updateFileNames = [
+			'library_location_updates',
+			'summon_updates',
+			'cloud_library_updates',
+			'grapes_web_builder_updates',
+			'community_engagement_updates',
+			'talpa_updates',
+			'heycentric_updates',
+			'hoopla_version2_updates',
+			'pay360_updates',
+			'gale_updates',
+			'aspen_event_registration_updates',
+			'aspen_event_waiting_list_updates',
+			'aspen_event_notification_updates',
+			'daily_usage_updates',
+		];
+		$updates = [];
+		foreach ($updateFileNames as $updateFileName) {
+			require_once ROOT_DIR . "/sys/DBMaintenance/$updateFileName.php";
+			$updateFunction = 'get' . str_replace('_', '', ucwords($updateFileName, '_'));
+			$updates = array_merge($updates, $updateFunction());
+		}
+		return $updates;
+	}
+
 	public static function getVersionUpdates(): array {
 		if (self::$_versionUpdates !== null) {
 			return self::$_versionUpdates;
