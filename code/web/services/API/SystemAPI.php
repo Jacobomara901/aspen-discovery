@@ -383,7 +383,12 @@ class SystemAPI extends AbstractAPI {
 		return $baseUpdates;
 	}
 
+	private static ?array $_versionUpdates = null;
+
 	private function getVersionUpdates(): array {
+		if (self::$_versionUpdates !== null) {
+			return self::$_versionUpdates;
+		}
 		require_once ROOT_DIR . '/sys/Utils/StringUtils.php';
 		$versionUpdatesPath = ROOT_DIR . '/sys/DBMaintenance/version_updates';
 		$versionUpdates = [];
@@ -394,6 +399,7 @@ class SystemAPI extends AbstractAPI {
 			}
 			$versionUpdates = array_merge($versionUpdates, $this->getUpdatesFromVersionFile($versionUpdatesPath, $versionEntry));
 		}
+		self::$_versionUpdates = $versionUpdates;
 		return $versionUpdates;
 	}
 
