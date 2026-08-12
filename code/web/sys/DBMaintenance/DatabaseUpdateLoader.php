@@ -54,6 +54,7 @@ class DatabaseUpdateLoader {
 	}
 
 	public static function getUpdatesFromVersionDirectory(string $versionDirectoryPath): array {
+		global $logger;
 		$updates = [];
 		foreach (scandir($versionDirectoryPath, SCANDIR_SORT_ASCENDING) as $updateFile) {
 			$isUpdateFile = is_file("$versionDirectoryPath/$updateFile") && StringUtils::endsWith($updateFile, '.php');
@@ -62,10 +63,12 @@ class DatabaseUpdateLoader {
 			}
 			$updatesFromFile = include "$versionDirectoryPath/$updateFile";
 			if (!is_array($updatesFromFile)) {
+				$logger->log("Version update file $versionDirectoryPath/$updateFile did not return an array of updates", Logger::LOG_ERROR);
 				continue;
 			}
 			foreach ($updatesFromFile as $updateKey => $update) {
 				if (!is_array($update)) {
+					$logger->log("Update $updateKey in $versionDirectoryPath/$updateFile is not an update definition array", Logger::LOG_ERROR);
 					continue;
 				}
 				$updates[$updateKey] = $update;
