@@ -393,6 +393,11 @@ class SystemAPI extends AbstractAPI {
 		$versionUpdatesPath = ROOT_DIR . '/sys/DBMaintenance/version_updates';
 		$versionUpdates = [];
 		foreach (scandir($versionUpdatesPath, SCANDIR_SORT_ASCENDING) as $versionEntry) {
+			$isVersionDirectory = $versionEntry != '.' && $versionEntry != '..' && is_dir("$versionUpdatesPath/$versionEntry");
+			if ($isVersionDirectory) {
+				$versionUpdates = array_merge($versionUpdates, $this->getUpdatesFromVersionDirectory("$versionUpdatesPath/$versionEntry"));
+				continue;
+			}
 			$isVersionUpdateFile = is_file("$versionUpdatesPath/$versionEntry") && StringUtils::endsWith($versionEntry, '.php');
 			if (!$isVersionUpdateFile) {
 				continue;
@@ -408,6 +413,27 @@ class SystemAPI extends AbstractAPI {
 		$version = substr($updateFile, 0, strrpos($updateFile, '.'));
 		$updateFunction = 'getUpdates' . str_replace('.', '_', $version);
 		return $updateFunction();
+	}
+
+	private function getUpdatesFromVersionDirectory(string $versionDirectoryPath): array {
+		$updates = [];
+		foreach (scandir($versionDirectoryPath, SCANDIR_SORT_ASCENDING) as $updateFile) {
+			$isUpdateFile = is_file("$versionDirectoryPath/$updateFile") && StringUtils::endsWith($updateFile, '.php');
+			if (!$isUpdateFile) {
+				continue;
+			}
+			$updatesFromFile = include "$versionDirectoryPath/$updateFile";
+			if (!is_array($updatesFromFile)) {
+				continue;
+			}
+			foreach ($updatesFromFile as $updateKey => $update) {
+				if (!is_array($update)) {
+					continue;
+				}
+				$updates[$updateKey] = $update;
+			}
+		}
+		return $updates;
 	}
 
 	/**
