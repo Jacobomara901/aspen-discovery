@@ -4805,7 +4805,7 @@ class Library extends DataObject {
 				'label' => 'Omeka',
 				'hideInLists' => true,
 				'renderAsHeading' => true,
-				'permissions' => ['Library Records included in Catalog'],
+				'permissions' => ['Library Archive Options'],
 				'properties' => [
 					'omekaScopes' => [
 						'property' => 'omekaScopes',
