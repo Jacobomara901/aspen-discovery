@@ -3,7 +3,7 @@
 		<div class="row">
 			<div class="result-label col-md-3">{translate text='Language' isPublicFacing=true}</div>
 			<div class="col-md-9 result-value">
-				{translate text=$recordDriver->getLanguage() isPublicFacing=true isMetadata=true}
+				{translate text=$recordDriver->getLanguage()|escape isPublicFacing=true isMetadata=true}
 			</div>
 		</div>
 	{/if}

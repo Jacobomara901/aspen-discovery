@@ -3,7 +3,7 @@
 		<div class="row">
 			<div class="result-label col-sm-4 col-xs-12">{translate text="Author" isPublicFacing=true}</div>
 			<div class="result-value col-sm-8 col-xs-12">
-				<a href='/OpenArchives/Results?lookfor=%22{$recordDriver->getPrimaryAuthor()|escape:"url"}%22'>{$recordDriver->getPrimaryAuthor()|highlight}</a>
+				<a href='/OpenArchives/Results?lookfor=%22{$recordDriver->getPrimaryAuthor()|escape:"url"}%22'>{$recordDriver->getPrimaryAuthor()|escape}</a>
 			</div>
 		</div>
 	{/if}
