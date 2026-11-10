@@ -174,8 +174,15 @@ class OmekaRecordDriver extends RecordInterface {
 	public function getMoreDetailsOptions(): array {
 		global $interface;
 
-		$moreDetailsOptions = $this->getBaseMoreDetailsOptions(false);
-
+		$moreDetailsOptions = [];
+		$description = $this->getDescription();
+		if (!empty($description)) {
+			$moreDetailsOptions['description'] = [
+				'label' => 'Description',
+				'body' => htmlspecialchars($description),
+				'hideByDefault' => false,
+			];
+		}
 		$moreDetailsOptions['moreDetails'] = [
 			'label' => 'More Details',
 			'body' => $interface->fetch('Omeka/view-more-details.tpl'),
