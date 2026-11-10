@@ -1,13 +1,12 @@
 <?php
 /** @noinspection PhpMissingFieldTypeInspection */
+require_once ROOT_DIR . '/sys/Omeka/OmekaScopeLink.php';
 
-class LibraryOmekaScope extends DataObject {
+class LibraryOmekaScope extends OmekaScopeLink {
 	public $__table = 'library_omeka_scopes';
 	public $__displayNameColumn = 'scope_name';
 	public $scope_name;
-	public $id;
 	public $libraryId;
-	public $omekaScopeId;
 
 	static $_objectStructure = [];
 	static function getObjectStructure(string $context = ''): array {

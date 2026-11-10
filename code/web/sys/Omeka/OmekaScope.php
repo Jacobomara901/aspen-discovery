@@ -222,6 +222,30 @@ class OmekaScope extends DataObject {
 		return $itemSetListChanged || $includeAllChanged;
 	}
 
+	public static function markSettingsForFullUpdate($scopeId): void {
+		$usesParentLibraryScopes = $scopeId == -1;
+		if ($usesParentLibraryScopes) {
+			self::markAllSettingsForFullUpdate();
+			return;
+		}
+		$scope = new OmekaScope();
+		$scope->id = $scopeId;
+		if (!$scope->find(true)) {
+			return;
+		}
+		$scope->markSettingForFullUpdate();
+	}
+
+	private static function markAllSettingsForFullUpdate(): void {
+		$setting = new OmekaSetting();
+		$setting->find();
+		while ($setting->fetch()) {
+			$settingToUpdate = clone $setting;
+			$settingToUpdate->runFullUpdate = 1;
+			$settingToUpdate->update();
+		}
+	}
+
 	private function markSettingForFullUpdate(): void {
 		$setting = $this->getSettings();
 		if ($setting == null) {
