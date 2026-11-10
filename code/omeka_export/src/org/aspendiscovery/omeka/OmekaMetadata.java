@@ -6,10 +6,12 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.regex.Pattern;
 
 class OmekaMetadata {
 	private static final Pattern HTML_TAG_PATTERN = Pattern.compile("<[^>]+>");
+	private static final Pattern HTML_BREAK_PATTERN = Pattern.compile("(?i)</(li|p|div|tr|h[1-6])>|<br\\s*/?>");
 	private static final String MEDIA_KEY = "aspen:media";
 
 	static String getFormatForMediaType(String mediaType) {
@@ -160,6 +162,36 @@ class OmekaMetadata {
 			return null;
 		}
 		return text;
+	}
+
+	static String getFirstLiteralText(JSONObject itemDetails, String property) {
+		String value = getFirstLiteralValue(itemDetails, property);
+		if (value == null) {
+			return null;
+		}
+		String text = stripHtml(value);
+		if (text.isEmpty()) {
+			return null;
+		}
+		return text;
+	}
+
+	static HashSet<String> getAllLiteralTexts(JSONObject itemDetails, String property) {
+		return splitHtmlValues(getAllLiteralValues(itemDetails, property));
+	}
+
+	static HashSet<String> splitHtmlValues(HashSet<String> values) {
+		LinkedHashSet<String> texts = new LinkedHashSet<>();
+		for (String value : values) {
+			for (String piece : HTML_BREAK_PATTERN.split(value)) {
+				String text = stripHtml(piece);
+				if (text.isEmpty()) {
+					continue;
+				}
+				texts.add(text);
+			}
+		}
+		return texts;
 	}
 
 	static String stripHtml(String value) {
