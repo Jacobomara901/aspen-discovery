@@ -112,7 +112,6 @@ function getUpdates26_11_00(): array {
 					title VARCHAR(750) DEFAULT NULL,
 					mediaType VARCHAR(100) DEFAULT NULL,
 					thumbnailUrl VARCHAR(750) DEFAULT NULL,
-					itemSetIds VARCHAR(500) NOT NULL DEFAULT \'\',
 					rawChecksum BIGINT(20) DEFAULT NULL,
 					rawResponse MEDIUMBLOB DEFAULT NULL,
 					rawResponseLength INT(11) DEFAULT NULL,

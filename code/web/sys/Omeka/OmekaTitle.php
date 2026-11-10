@@ -7,7 +7,6 @@ class OmekaTitle extends DataObject {
 	public $title;
 	public $mediaType;
 	public $thumbnailUrl;
-	public $itemSetIds;
 	/** @noinspection PhpUnused */
 	public $rawChecksum;
 	public $rawResponse;

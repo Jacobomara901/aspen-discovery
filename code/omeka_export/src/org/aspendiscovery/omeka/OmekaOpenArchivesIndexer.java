@@ -73,7 +73,7 @@ class OmekaOpenArchivesIndexer {
 		return defaultValue;
 	}
 
-	void indexTitle(JSONObject itemDetails, long titleId, long omekaId, String title, String itemSetIds) {
+	void indexTitle(JSONObject itemDetails, long titleId, long omekaId, String title, HashSet<String> itemSetIds) {
 		String publicUrl = setting.getPublicUrl(omekaId);
 		try {
 			long recordId = getOrCreateRecordId(titleId, publicUrl);
@@ -151,7 +151,7 @@ class OmekaOpenArchivesIndexer {
 		return recordId;
 	}
 
-	private SolrInputDocument buildDocument(JSONObject itemDetails, long titleId, long recordId, String publicUrl, String title, String itemSetIds) {
+	private SolrInputDocument buildDocument(JSONObject itemDetails, long titleId, long recordId, String publicUrl, String title, HashSet<String> itemSetIds) {
 		SolrInputDocument doc = new SolrInputDocument();
 		doc.addField("id", Long.toString(recordId));
 		doc.addField("identifier", publicUrl);
@@ -187,11 +187,10 @@ class OmekaOpenArchivesIndexer {
 		return doc;
 	}
 
-	private HashSet<String> getScopeNames(String itemSetIds) {
-		HashSet<String> titleItemSets = OmekaMetadata.getItemSetIdsForTitle(itemSetIds);
+	private HashSet<String> getScopeNames(HashSet<String> itemSetIds) {
 		HashSet<String> scopeNames = new HashSet<>();
 		for (Scope scope : scopes.values()) {
-			if (!scope.includesOmekaItem(setting.getId(), titleItemSets)) {
+			if (!scope.includesOmekaItem(setting.getId(), itemSetIds)) {
 				continue;
 			}
 			scopeNames.add(scope.getScopeName().toLowerCase());

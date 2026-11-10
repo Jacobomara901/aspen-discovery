@@ -72,8 +72,8 @@ public class OmekaExtractor {
 
 	public boolean exportOmekaData() {
 		try {
-			addTitleStmt = aspenConn.prepareStatement("INSERT INTO omeka_title (settingId, omekaId, title, mediaType, thumbnailUrl, itemSetIds, rawChecksum, rawResponseLength, rawResponse, dateFirstDetected, lastSeen, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COMPRESS(?), ?, ?, 0)", PreparedStatement.RETURN_GENERATED_KEYS);
-			updateTitleStmt = aspenConn.prepareStatement("UPDATE omeka_title SET title = ?, mediaType = ?, thumbnailUrl = ?, itemSetIds = ?, rawChecksum = ?, rawResponseLength = ?, rawResponse = COMPRESS(?), lastSeen = ?, deleted = 0 WHERE id = ?");
+			addTitleStmt = aspenConn.prepareStatement("INSERT INTO omeka_title (settingId, omekaId, title, mediaType, thumbnailUrl, rawChecksum, rawResponseLength, rawResponse, dateFirstDetected, lastSeen, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, COMPRESS(?), ?, ?, 0)", PreparedStatement.RETURN_GENERATED_KEYS);
+			updateTitleStmt = aspenConn.prepareStatement("UPDATE omeka_title SET title = ?, mediaType = ?, thumbnailUrl = ?, rawChecksum = ?, rawResponseLength = ?, rawResponse = COMPRESS(?), lastSeen = ?, deleted = 0 WHERE id = ?");
 			updateLastSeenStmt = aspenConn.prepareStatement("UPDATE omeka_title SET lastSeen = ? WHERE id = ?");
 			markTitleDeletedStmt = aspenConn.prepareStatement("UPDATE omeka_title SET deleted = 1 WHERE id = ?");
 			getStoredResponseStmt = aspenConn.prepareStatement("SELECT UNCOMPRESS(rawResponse) as rawResponse from omeka_title where id = ?", ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
@@ -331,7 +331,6 @@ public class OmekaExtractor {
 			String rawResponse = item.toString();
 
 			String title = getTitleForItem(item);
-			String itemSetIds = getItemSetIdsForItem(item);
 
 			long titleId;
 			if (isNewTitle) {
@@ -340,12 +339,11 @@ public class OmekaExtractor {
 				addTitleStmt.setString(3, title);
 				addTitleStmt.setString(4, mediaType);
 				addTitleStmt.setString(5, thumbnailUrl);
-				addTitleStmt.setString(6, itemSetIds);
-				addTitleStmt.setLong(7, rawChecksum);
-				addTitleStmt.setLong(8, rawResponseLength);
-				addTitleStmt.setString(9, rawResponse);
+				addTitleStmt.setLong(6, rawChecksum);
+				addTitleStmt.setLong(7, rawResponseLength);
+				addTitleStmt.setString(8, rawResponse);
+				addTitleStmt.setLong(9, startTimeForLogging);
 				addTitleStmt.setLong(10, startTimeForLogging);
-				addTitleStmt.setLong(11, startTimeForLogging);
 				addTitleStmt.executeUpdate();
 				ResultSet generatedKeys = addTitleStmt.getGeneratedKeys();
 				if (!generatedKeys.next()) {
@@ -359,12 +357,11 @@ public class OmekaExtractor {
 				updateTitleStmt.setString(1, title);
 				updateTitleStmt.setString(2, mediaType);
 				updateTitleStmt.setString(3, thumbnailUrl);
-				updateTitleStmt.setString(4, itemSetIds);
-				updateTitleStmt.setLong(5, rawChecksum);
-				updateTitleStmt.setLong(6, rawResponseLength);
-				updateTitleStmt.setString(7, rawResponse);
-				updateTitleStmt.setLong(8, startTimeForLogging);
-				updateTitleStmt.setLong(9, titleId);
+				updateTitleStmt.setLong(4, rawChecksum);
+				updateTitleStmt.setLong(5, rawResponseLength);
+				updateTitleStmt.setString(6, rawResponse);
+				updateTitleStmt.setLong(7, startTimeForLogging);
+				updateTitleStmt.setLong(8, titleId);
 				updateTitleStmt.executeUpdate();
 				logEntry.incUpdated();
 			}
@@ -421,36 +418,29 @@ public class OmekaExtractor {
 		return title;
 	}
 
-	private String getItemSetIdsForItem(JSONObject item) {
+	private HashSet<String> getItemSetIdsForItem(JSONObject item) {
+		HashSet<String> itemSetIds = new HashSet<>();
 		if (OmekaMetadata.isClassicItem(item)) {
 			JSONObject collection = item.optJSONObject("collection");
-			if (collection == null || !collection.has("id")) {
-				return "";
+			boolean hasCollection = collection != null && collection.has("id");
+			if (hasCollection) {
+				itemSetIds.add(Long.toString(collection.getLong("id")));
 			}
-			return Long.toString(collection.getLong("id"));
+			return itemSetIds;
 		}
 		JSONArray itemSets = item.optJSONArray("o:item_set");
-		if (itemSets == null || itemSets.isEmpty()) {
-			return "";
+		if (itemSets == null) {
+			return itemSetIds;
 		}
-		StringBuilder itemSetIds = new StringBuilder();
 		for (int i = 0; i < itemSets.length(); i++) {
 			JSONObject itemSet = itemSets.optJSONObject(i);
-			if (itemSet == null || !itemSet.has("o:id")) {
+			boolean hasId = itemSet != null && itemSet.has("o:id");
+			if (!hasId) {
 				continue;
 			}
-			String itemSetId = Long.toString(itemSet.getLong("o:id"));
-			int separatorLength = itemSetIds.length() > 0 ? 1 : 0;
-			boolean wouldExceedColumn = itemSetIds.length() + separatorLength + itemSetId.length() > 500;
-			if (wouldExceedColumn) {
-				break;
-			}
-			if (itemSetIds.length() > 0) {
-				itemSetIds.append(",");
-			}
-			itemSetIds.append(itemSetId);
+			itemSetIds.add(Long.toString(itemSet.getLong("o:id")));
 		}
-		return itemSetIds.toString();
+		return itemSetIds;
 	}
 
 	private boolean attachMedia(JSONObject item) {

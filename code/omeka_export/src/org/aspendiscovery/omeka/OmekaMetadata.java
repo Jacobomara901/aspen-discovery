@@ -253,18 +253,4 @@ class OmekaMetadata {
 		}
 		return text;
 	}
-
-	static HashSet<String> getItemSetIdsForTitle(String itemSetIds) {
-		HashSet<String> titleItemSets = new HashSet<>();
-		if (itemSetIds == null || itemSetIds.isEmpty()) {
-			return titleItemSets;
-		}
-		for (String itemSetId : itemSetIds.split(",")) {
-			String trimmedId = itemSetId.trim();
-			if (!trimmedId.isEmpty()) {
-				titleItemSets.add(trimmedId);
-			}
-		}
-		return titleItemSets;
-	}
 }
