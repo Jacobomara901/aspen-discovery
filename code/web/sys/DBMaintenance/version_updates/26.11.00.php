@@ -117,7 +117,8 @@ function getUpdates26_11_00(): array {
 					rawResponseLength INT(11) DEFAULT NULL,
 					lastSeen INT(11) DEFAULT NULL,
 					deleted TINYINT(1) DEFAULT 0,
-					UNIQUE KEY settingId (settingId, omekaId)
+					UNIQUE KEY settingId (settingId, omekaId),
+					FOREIGN KEY (settingId) REFERENCES omeka_settings(id) ON DELETE CASCADE
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
 			]
 		], //omeka_title
@@ -150,7 +151,7 @@ function getUpdates26_11_00(): array {
 			'continueOnError' => false,
 			'sql' => [
 				'ALTER TABLE open_archives_record ADD COLUMN omekaTitleId INT(11) DEFAULT NULL',
-				'ALTER TABLE open_archives_record ADD INDEX omekaTitleId (omekaTitleId)',
+				'ALTER TABLE open_archives_record ADD FOREIGN KEY (omekaTitleId) REFERENCES omeka_title(id) ON DELETE CASCADE',
 			]
 		], //open_archives_record_omeka_title
 		'omeka_module' => [
