@@ -31,7 +31,6 @@ public class OmekaExtractor {
 	private static final long MODIFIED_AFTER_BUFFER_SECONDS = 10 * 60;
 	private static final String[] MEDIA_KEYS_TO_KEEP = {"o:id", "o:media_type", "o:thumbnail_urls", "o:original_url", "id", "order", "mime_type", "file_urls"};
 
-	private final String serverName;
 	private final OmekaSetting setting;
 	private final OmekaExportLogEntry logEntry;
 	private final Logger logger;
@@ -60,8 +59,7 @@ public class OmekaExtractor {
 
 	private PassType passType;
 
-	public OmekaExtractor(String serverName, Connection aspenConn, OmekaSetting setting, Ini configIni, OmekaExportLogEntry logEntry, Logger logger) {
-		this.serverName = serverName;
+	public OmekaExtractor(Connection aspenConn, OmekaSetting setting, Ini configIni, OmekaExportLogEntry logEntry, Logger logger) {
 		this.aspenConn = aspenConn;
 		this.setting = setting;
 		this.configIni = configIni;
