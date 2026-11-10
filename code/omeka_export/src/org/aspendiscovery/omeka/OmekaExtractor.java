@@ -423,7 +423,7 @@ public class OmekaExtractor {
 	}
 
 	private String getTitleForItem(JSONObject item) {
-		String title = OmekaMetadata.getFirstLiteralValue(item, "dcterms:title");
+		String title = OmekaMetadata.getFirstLiteralText(item, "dcterms:title");
 		if (title == null) {
 			title = item.optString("o:title", null);
 		}
