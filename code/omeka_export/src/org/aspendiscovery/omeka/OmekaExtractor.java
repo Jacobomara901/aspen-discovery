@@ -4,9 +4,6 @@ import com.turning_leaf_technologies.net.NetworkUtils;
 import com.turning_leaf_technologies.net.WebServiceResponse;
 import com.turning_leaf_technologies.strings.AspenStringUtils;
 import org.apache.logging.log4j.Logger;
-import org.aspen_discovery.grouping.RecordGroupingProcessor;
-import org.aspen_discovery.grouping.RemoveRecordFromWorkResult;
-import org.aspen_discovery.reindexer.GroupedWorkIndexer;
 import org.ini4j.Ini;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -53,8 +50,7 @@ public class OmekaExtractor {
 	private PreparedStatement markTitleDeletedStmt;
 	private PreparedStatement getStoredResponseStmt;
 
-	private GroupedWorkIndexer groupedWorkIndexer;
-	private RecordGroupingProcessor recordGroupingProcessorSingleton = null;
+	private OmekaOpenArchivesIndexer openArchivesIndexer;
 
 	private enum PassType {
 		INCREMENTAL,
@@ -107,15 +103,9 @@ public class OmekaExtractor {
 			logEntry.saveResults();
 			processRecordsToReload();
 
-			if (recordGroupingProcessorSingleton != null) {
-				recordGroupingProcessorSingleton.close();
-				recordGroupingProcessorSingleton = null;
-			}
-
-			if (groupedWorkIndexer != null) {
-				groupedWorkIndexer.finishIndexingFromExtract(logEntry);
-				groupedWorkIndexer.close();
-				groupedWorkIndexer = null;
+			if (openArchivesIndexer != null) {
+				openArchivesIndexer.close();
+				openArchivesIndexer = null;
 			}
 
 			setLastUpdateTimeForSetting();
@@ -324,15 +314,15 @@ public class OmekaExtractor {
 				updateLastSeenStmt.setLong(1, startTimeForLogging);
 				updateLastSeenStmt.setLong(2, existingTitle.getId());
 				updateLastSeenStmt.executeUpdate();
-				boolean regroupUnchangedTitles = passType == PassType.FULL_RELOAD;
-				if (!regroupUnchangedTitles) {
+				boolean reindexUnchangedTitles = passType == PassType.FULL_RELOAD;
+				if (!reindexUnchangedTitles) {
 					logEntry.incSkipped();
 					return;
 				}
 				JSONObject storedResponse = loadStoredResponse(existingTitle.getId());
 				boolean storedResponseHasMediaList = storedResponse != null && storedResponse.has(MEDIA_KEY);
 				if (storedResponseHasMediaList) {
-					regroupAndIndexTitle(storedResponse, existingTitle.getId());
+					indexTitle(storedResponse, existingTitle.getId());
 					return;
 				}
 			}
@@ -385,7 +375,7 @@ public class OmekaExtractor {
 				logEntry.incUpdated();
 			}
 
-			regroupAndIndexTitle(item, titleId);
+			indexTitle(item, titleId);
 		} catch (DataTruncation e) {
 			logEntry.addNote("Omeka item contained invalid data " + e);
 		} catch (Exception e) {
@@ -781,18 +771,7 @@ public class OmekaExtractor {
 	private void removeTitle(long titleId) throws SQLException {
 		markTitleDeletedStmt.setLong(1, titleId);
 		markTitleDeletedStmt.executeUpdate();
-		removeRecordFromWork(Long.toString(titleId));
-	}
-
-	private void removeRecordFromWork(String recordIdentifier) {
-		RemoveRecordFromWorkResult result = getRecordGroupingProcessor().removeRecordFromGroupedWork("omeka", recordIdentifier);
-		if (result.reindexWork) {
-			getGroupedWorkIndexer().processGroupedWork(result.permanentId);
-			return;
-		}
-		if (result.deleteWork) {
-			getGroupedWorkIndexer().deleteRecord(result.permanentId, result.groupedWorkId);
-		}
+		getOpenArchivesIndexer().deleteTitle(titleId);
 	}
 
 	private JSONObject loadStoredResponse(long titleId) {
@@ -814,14 +793,11 @@ public class OmekaExtractor {
 		}
 	}
 
-	private void regroupAndIndexTitle(JSONObject itemDetails, long titleId) {
+	private void indexTitle(JSONObject itemDetails, long titleId) {
 		if (itemDetails == null) {
 			return;
 		}
-		String groupedWorkId = getRecordGroupingProcessor().groupOmekaRecord(itemDetails, titleId, setting.groupsItemsByTitle());
-		if (groupedWorkId != null) {
-			getGroupedWorkIndexer().processGroupedWork(groupedWorkId);
-		}
+		getOpenArchivesIndexer().indexTitle(itemDetails, titleId, getItemId(itemDetails), getTitleForItem(itemDetails), getItemSetIdsForItem(itemDetails));
 	}
 
 	private void processRecordsToReload() {
@@ -837,14 +813,14 @@ public class OmekaExtractor {
 					long titleId = Long.parseLong(rawOmekaId);
 					JSONObject storedResponse = loadStoredResponse(titleId);
 					if (storedResponse != null) {
-						regroupAndIndexTitle(storedResponse, titleId);
+						indexTitle(storedResponse, titleId);
 					} else {
 						logEntry.addNote("Could not get details for Omeka record to reload " + titleId + " it has been deleted");
 						logEntry.incDeleted();
 					}
 				} else {
-					removeRecordFromWork(rawOmekaId);
-					logEntry.incDeleted();
+					logEntry.addNote("Skipping Omeka record to reload with an invalid identifier " + rawOmekaId);
+					logEntry.incSkipped();
 				}
 				markRecordToReloadAsProcessedStmt.setLong(1, recordToReloadId);
 				markRecordToReloadAsProcessedStmt.executeUpdate();
@@ -854,7 +830,7 @@ public class OmekaExtractor {
 				}
 			}
 			if (numRecordsToReloadProcessed > 0) {
-				logEntry.addNote("Regrouped " + numRecordsToReloadProcessed + " records marked for reprocessing");
+				logEntry.addNote("Reindexed " + numRecordsToReloadProcessed + " records marked for reprocessing");
 			}
 			getRecordsToReloadRS.close();
 		} catch (Exception e) {
@@ -891,22 +867,16 @@ public class OmekaExtractor {
 		updateSettingsStmt.executeUpdate();
 	}
 
-	private GroupedWorkIndexer getGroupedWorkIndexer() {
-		if (groupedWorkIndexer == null) {
-			groupedWorkIndexer = new GroupedWorkIndexer(serverName, aspenConn, configIni, false, false, logEntry, logger);
-			if (!groupedWorkIndexer.isOkToIndex()) {
-				logEntry.incErrors("Indexer could not be initialized properly");
+	private OmekaOpenArchivesIndexer getOpenArchivesIndexer() {
+		if (openArchivesIndexer == null) {
+			try {
+				openArchivesIndexer = new OmekaOpenArchivesIndexer(setting, aspenConn, configIni, logEntry, logger);
+			} catch (SQLException e) {
+				logEntry.incErrors("Open archives indexer could not be initialized properly", e);
 				logEntry.saveResults();
 				System.exit(1);
 			}
 		}
-		return groupedWorkIndexer;
-	}
-
-	private RecordGroupingProcessor getRecordGroupingProcessor() {
-		if (recordGroupingProcessorSingleton == null) {
-			recordGroupingProcessorSingleton = new RecordGroupingProcessor(aspenConn, serverName, logEntry, logger);
-		}
-		return recordGroupingProcessorSingleton;
+		return openArchivesIndexer;
 	}
 }
