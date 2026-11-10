@@ -55,6 +55,8 @@ public class OmekaExportMain {
 				break;
 			}
 
+			OmekaOpenArchivesIndexer.deleteRecordsOfMissingSettings(aspenConn, configIni, logger);
+
 			HashSet<OmekaSetting> settings = loadSettings();
 
 			int numSettingsUpdated = 0;

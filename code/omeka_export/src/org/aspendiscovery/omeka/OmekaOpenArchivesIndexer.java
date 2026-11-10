@@ -3,9 +3,11 @@ package org.aspendiscovery.omeka;
 import com.turning_leaf_technologies.indexing.IndexingUtils;
 import com.turning_leaf_technologies.indexing.Scope;
 import org.apache.logging.log4j.Logger;
+import org.apache.solr.client.solrj.SolrQuery;
 import org.apache.solr.client.solrj.SolrServerException;
 import org.apache.solr.client.solrj.impl.ConcurrentUpdateHttp2SolrClient;
 import org.apache.solr.client.solrj.impl.Http2SolrClient;
+import org.apache.solr.client.solrj.response.FacetField;
 import org.apache.solr.common.SolrInputDocument;
 import org.ini4j.Ini;
 import org.json.JSONObject;
@@ -39,7 +41,7 @@ class OmekaOpenArchivesIndexer {
 		this.setting = setting;
 		this.logEntry = logEntry;
 		scopes = IndexingUtils.loadScopes(aspenConn, logger);
-		collectionId = "omeka_" + setting.getId();
+		collectionId = getCollectionId(setting.getId());
 
 		http2Client = new Http2SolrClient.Builder().build();
 		updateServer = new ConcurrentUpdateHttp2SolrClient.Builder(getSolrUrl(configIni), http2Client)
@@ -51,6 +53,48 @@ class OmekaOpenArchivesIndexer {
 		addRecordStmt = aspenConn.prepareStatement("INSERT INTO open_archives_record (sourceCollection, permanentUrl, lastSeen, omekaTitleId) VALUES (0, ?, ?, ?)", PreparedStatement.RETURN_GENERATED_KEYS);
 		updateRecordStmt = aspenConn.prepareStatement("UPDATE open_archives_record SET permanentUrl = ?, lastSeen = ? WHERE id = ?");
 		deleteRecordForTitleStmt = aspenConn.prepareStatement("DELETE FROM open_archives_record WHERE omekaTitleId = ?");
+	}
+
+	private static String getCollectionId(long settingId) {
+		return "omeka_" + settingId;
+	}
+
+	static void deleteRecordsOfMissingSettings(Connection aspenConn, Ini configIni, Logger logger) {
+		HashSet<String> existingCollectionIds = new HashSet<>();
+		try {
+			PreparedStatement getSettingIdsStmt = aspenConn.prepareStatement("SELECT id FROM omeka_settings", ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
+			ResultSet settingIdsRS = getSettingIdsStmt.executeQuery();
+			while (settingIdsRS.next()) {
+				existingCollectionIds.add(getCollectionId(settingIdsRS.getLong("id")));
+			}
+			settingIdsRS.close();
+			getSettingIdsStmt.close();
+		} catch (SQLException e) {
+			logger.error("Could not load the Omeka settings to remove the records of deleted settings", e);
+			return;
+		}
+		Http2SolrClient solrClient = new Http2SolrClient.Builder(getSolrUrl(configIni)).build();
+		try {
+			SolrQuery indexedCollectionsQuery = new SolrQuery("collection_id:omeka_*");
+			indexedCollectionsQuery.setRows(0);
+			indexedCollectionsQuery.addFacetField("collection_id");
+			indexedCollectionsQuery.setFacetMinCount(1);
+			indexedCollectionsQuery.setFacetLimit(-1);
+			boolean deletedRecords = false;
+			for (FacetField.Count indexedCollection : solrClient.query(indexedCollectionsQuery).getFacetField("collection_id").getValues()) {
+				if (existingCollectionIds.contains(indexedCollection.getName())) {
+					continue;
+				}
+				solrClient.deleteByQuery("collection_id:\"" + indexedCollection.getName() + "\"");
+				deletedRecords = true;
+			}
+			if (deletedRecords) {
+				solrClient.commit();
+			}
+		} catch (SolrServerException | IOException e) {
+			logger.error("Could not remove the open archives records of deleted Omeka settings", e);
+		}
+		solrClient.close();
 	}
 
 	private static String getSolrUrl(Ini configIni) {
