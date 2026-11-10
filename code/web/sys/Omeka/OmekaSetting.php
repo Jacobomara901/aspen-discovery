@@ -93,9 +93,8 @@ class OmekaSetting extends DataObject {
 				'property' => 'indexFileMetadata',
 				'type' => 'checkbox',
 				'label' => 'Include file metadata in search',
-				'description' => 'Make the Dublin Core metadata of each file attached to an item, such as titles and descriptions, searchable along with the item\'s own. Files are always listed on the record page. Leave unchecked when file titles are only filenames or page numbers.',
+				'description' => 'Make the Dublin Core metadata of each file attached to an item, such as titles and descriptions, searchable along with the item\'s own. Files are always listed on the record page. Leave unchecked when file titles are only filenames or page numbers. A change runs a full update on the next pass.',
 				'default' => 1,
-				'forcesReindex' => true,
 			],
 			'runFullUpdate' => [
 				'property' => 'runFullUpdate',
@@ -157,6 +156,10 @@ class OmekaSetting extends DataObject {
 	}
 
 	public function update(string $context = '') : int|bool {
+		$fileMetadataSettingChanged = !empty($this->_changedFields) && in_array('indexFileMetadata', $this->_changedFields);
+		if ($fileMetadataSettingChanged) {
+			$this->runFullUpdate = 1;
+		}
 		$ret = parent::update();
 		if ($ret !== FALSE) {
 			$this->saveScopes();
