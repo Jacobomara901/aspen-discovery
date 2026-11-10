@@ -1,18 +1,21 @@
 package org.aspendiscovery.omeka;
 
-import com.turning_leaf_technologies.net.NetworkUtils;
-import com.turning_leaf_technologies.net.WebServiceResponse;
 import com.turning_leaf_technologies.strings.AspenStringUtils;
-import org.apache.logging.log4j.Logger;
 import org.ini4j.Ini;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
+import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.text.SimpleDateFormat;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -29,11 +32,15 @@ public class OmekaExtractor {
 	private static final String DUBLIN_CORE_PREFIX = "dcterms:";
 	private static final long DAILY_SWEEP_INTERVAL_SECONDS = 24 * 60 * 60;
 	private static final long MODIFIED_AFTER_BUFFER_SECONDS = 10 * 60;
+	private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+			.version(HttpClient.Version.HTTP_1_1)
+			.followRedirects(HttpClient.Redirect.NORMAL)
+			.connectTimeout(Duration.ofSeconds(10))
+			.build();
 	private static final String[] MEDIA_KEYS_TO_KEEP = {"o:id", "o:media_type", "o:thumbnail_urls", "o:original_url", "id", "order", "mime_type", "file_urls"};
 
 	private final OmekaSetting setting;
 	private final OmekaExportLogEntry logEntry;
-	private final Logger logger;
 	private final Connection aspenConn;
 	private final Ini configIni;
 
@@ -59,12 +66,11 @@ public class OmekaExtractor {
 
 	private PassType passType;
 
-	public OmekaExtractor(Connection aspenConn, OmekaSetting setting, Ini configIni, OmekaExportLogEntry logEntry, Logger logger) {
+	public OmekaExtractor(Connection aspenConn, OmekaSetting setting, Ini configIni, OmekaExportLogEntry logEntry) {
 		this.aspenConn = aspenConn;
 		this.setting = setting;
 		this.configIni = configIni;
 		this.logEntry = logEntry;
-		this.logger = logger;
 
 		Date startTime = new Date();
 		startTimeForLogging = startTime.getTime() / 1000;
@@ -231,14 +237,14 @@ public class OmekaExtractor {
 		int page = 1;
 		while (true) {
 			String url = buildApiUrl(path, "page=" + page + "&" + baseQueryString);
-			WebServiceResponse response = callOmekaWithRetries(url);
-			if (response == null) {
+			String responseBody = callOmekaWithRetries(url);
+			if (responseBody == null) {
 				logEntry.incErrors("Did not get a successful API response from " + getRedactedUrl(url));
 				return true;
 			}
 			JSONArray results;
 			try {
-				results = new JSONArray(response.getMessage());
+				results = new JSONArray(responseBody);
 			} catch (JSONException e) {
 				logEntry.incErrors("Could not parse response from " + getRedactedUrl(url) + " as JSON", e);
 				return true;
@@ -712,10 +718,11 @@ public class OmekaExtractor {
 		return url.replaceAll("(key|key_identity|key_credential)=[^&]*", "$1=REDACTED");
 	}
 
-	private WebServiceResponse callOmekaWithRetries(String url) {
-		HashMap<String, String> headers = new HashMap<>();
-		headers.put("Accept", "application/json");
-		headers.put("User-Agent", "Aspen Discovery");
+	private String callOmekaWithRetries(String url) {
+		HttpRequest request = buildRequest(url);
+		if (request == null) {
+			return null;
+		}
 		int numTries = 0;
 		while (numTries < 3) {
 			if (numTries > 0) {
@@ -724,17 +731,42 @@ public class OmekaExtractor {
 				} catch (InterruptedException ignored) {
 				}
 			}
-			WebServiceResponse response = NetworkUtils.getURL(url, logger, headers, 300000, false);
-			if (response.isSuccess()) {
-				return response;
+			numTries++;
+			HttpResponse<String> response = sendRequest(request);
+			if (response == null) {
+				continue;
 			}
-			boolean isClientError = response.getResponseCode() >= 400 && response.getResponseCode() < 500;
+			boolean isSuccess = response.statusCode() >= 200 && response.statusCode() < 300;
+			if (isSuccess) {
+				return response.body();
+			}
+			boolean isClientError = response.statusCode() >= 400 && response.statusCode() < 500;
 			if (isClientError) {
 				return null;
 			}
-			numTries++;
 		}
 		return null;
+	}
+
+	private static HttpRequest buildRequest(String url) {
+		try {
+			return HttpRequest.newBuilder(URI.create(url))
+					.timeout(Duration.ofMinutes(5))
+					.header("Accept", "application/json")
+					.header("User-Agent", "Aspen Discovery")
+					.GET()
+					.build();
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	private static HttpResponse<String> sendRequest(HttpRequest request) {
+		try {
+			return HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+		} catch (IOException | InterruptedException e) {
+			return null;
+		}
 	}
 
 	private void removeTitlesNotSeenInExport(HashMap<Long, OmekaTitle> existingTitles) {

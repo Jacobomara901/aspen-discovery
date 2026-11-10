@@ -70,7 +70,7 @@ public class OmekaExportMain {
 					break;
 				}
 
-				OmekaExtractor extractor = new OmekaExtractor(aspenConn, setting, configIni, logEntry, logger);
+				OmekaExtractor extractor = new OmekaExtractor(aspenConn, setting, configIni, logEntry);
 				if (extractor.exportOmekaData()) {
 					numSettingsUpdated++;
 				}
