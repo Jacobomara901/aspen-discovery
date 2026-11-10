@@ -1,7 +1,5 @@
 package org.aspendiscovery.omeka;
 
-import com.turning_leaf_technologies.indexing.IndexingUtils;
-import com.turning_leaf_technologies.indexing.Scope;
 import org.apache.logging.log4j.Logger;
 import org.apache.solr.client.solrj.SolrQuery;
 import org.apache.solr.client.solrj.SolrServerException;
@@ -18,7 +16,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.HashSet;
 
 class OmekaOpenArchivesIndexer {
@@ -26,7 +23,7 @@ class OmekaOpenArchivesIndexer {
 
 	private final OmekaSetting setting;
 	private final OmekaExportLogEntry logEntry;
-	private final HashMap<String, Scope> scopes;
+	private final OmekaScopeMap scopeMap;
 	private final String collectionId;
 
 	private final Http2SolrClient http2Client;
@@ -37,10 +34,10 @@ class OmekaOpenArchivesIndexer {
 	private final PreparedStatement updateRecordStmt;
 	private final PreparedStatement deleteRecordForTitleStmt;
 
-	OmekaOpenArchivesIndexer(OmekaSetting setting, Connection aspenConn, Ini configIni, OmekaExportLogEntry logEntry, Logger logger) throws SQLException {
+	OmekaOpenArchivesIndexer(OmekaSetting setting, Connection aspenConn, Ini configIni, OmekaExportLogEntry logEntry) throws SQLException {
 		this.setting = setting;
 		this.logEntry = logEntry;
-		scopes = IndexingUtils.loadScopes(aspenConn, logger);
+		scopeMap = new OmekaScopeMap(aspenConn);
 		collectionId = getCollectionId(setting.getId());
 
 		http2Client = new Http2SolrClient.Builder().build();
@@ -227,18 +224,7 @@ class OmekaOpenArchivesIndexer {
 		doc.addField("rights", OmekaMetadata.getFirstLiteralText(itemDetails, "dcterms:rights"));
 		doc.addField("date_text", OmekaMetadata.getFirstLiteralText(itemDetails, "dcterms:date"));
 		doc.addField("geographic", OmekaMetadata.getAllLiteralTexts(itemDetails, "dcterms:spatial"));
-		doc.addField("scope_has_related_records", getScopeNames(itemSetIds));
+		doc.addField("scope_has_related_records", scopeMap.getScopeNames(setting.getId(), itemSetIds));
 		return doc;
-	}
-
-	private HashSet<String> getScopeNames(HashSet<String> itemSetIds) {
-		HashSet<String> scopeNames = new HashSet<>();
-		for (Scope scope : scopes.values()) {
-			if (!scope.includesOmekaItem(setting.getId(), itemSetIds)) {
-				continue;
-			}
-			scopeNames.add(scope.getScopeName().toLowerCase());
-		}
-		return scopeNames;
 	}
 }

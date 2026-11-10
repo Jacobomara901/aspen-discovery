@@ -815,7 +815,7 @@ public class OmekaExtractor {
 	private OmekaOpenArchivesIndexer getOpenArchivesIndexer() {
 		if (openArchivesIndexer == null) {
 			try {
-				openArchivesIndexer = new OmekaOpenArchivesIndexer(setting, aspenConn, configIni, logEntry, logger);
+				openArchivesIndexer = new OmekaOpenArchivesIndexer(setting, aspenConn, configIni, logEntry);
 			} catch (SQLException e) {
 				logEntry.incErrors("Open archives indexer could not be initialized properly", e);
 				logEntry.saveResults();
