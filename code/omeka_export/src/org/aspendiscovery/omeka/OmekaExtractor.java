@@ -97,10 +97,6 @@ public class OmekaExtractor {
 				removeTitlesNotSeenInExport(existingTitles);
 			}
 
-			logEntry.addNote("Processing records to reload");
-			logEntry.saveResults();
-			processRecordsToReload();
-
 			if (openArchivesIndexer != null) {
 				openArchivesIndexer.close();
 				openArchivesIndexer = null;
@@ -796,44 +792,6 @@ public class OmekaExtractor {
 			return;
 		}
 		getOpenArchivesIndexer().indexTitle(itemDetails, titleId, getItemId(itemDetails), getTitleForItem(itemDetails), getItemSetIdsForItem(itemDetails));
-	}
-
-	private void processRecordsToReload() {
-		try {
-			PreparedStatement getRecordsToReloadStmt = aspenConn.prepareStatement("SELECT * from record_identifiers_to_reload WHERE processed = 0 and type='omeka'", ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
-			PreparedStatement markRecordToReloadAsProcessedStmt = aspenConn.prepareStatement("UPDATE record_identifiers_to_reload SET processed = 1 where id = ?");
-			ResultSet getRecordsToReloadRS = getRecordsToReloadStmt.executeQuery();
-			int numRecordsToReloadProcessed = 0;
-			while (getRecordsToReloadRS.next()) {
-				long recordToReloadId = getRecordsToReloadRS.getLong("id");
-				String rawOmekaId = getRecordsToReloadRS.getString("identifier");
-				if (AspenStringUtils.isNumeric(rawOmekaId)) {
-					long titleId = Long.parseLong(rawOmekaId);
-					JSONObject storedResponse = loadStoredResponse(titleId);
-					if (storedResponse != null) {
-						indexTitle(storedResponse, titleId);
-					} else {
-						logEntry.addNote("Could not get details for Omeka record to reload " + titleId + " it has been deleted");
-						logEntry.incDeleted();
-					}
-				} else {
-					logEntry.addNote("Skipping Omeka record to reload with an invalid identifier " + rawOmekaId);
-					logEntry.incSkipped();
-				}
-				markRecordToReloadAsProcessedStmt.setLong(1, recordToReloadId);
-				markRecordToReloadAsProcessedStmt.executeUpdate();
-				numRecordsToReloadProcessed++;
-				if (numRecordsToReloadProcessed % 250 == 0) {
-					logEntry.saveResults();
-				}
-			}
-			if (numRecordsToReloadProcessed > 0) {
-				logEntry.addNote("Reindexed " + numRecordsToReloadProcessed + " records marked for reprocessing");
-			}
-			getRecordsToReloadRS.close();
-		} catch (Exception e) {
-			logEntry.incErrors("Error processing records to reload ", e);
-		}
 	}
 
 	private void setLastUpdateTimeForSetting() throws SQLException {
