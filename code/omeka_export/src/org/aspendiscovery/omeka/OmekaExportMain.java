@@ -41,7 +41,6 @@ public class OmekaExportMain {
 		logger = LoggingUtil.setupLogging(serverName, processName);
 
 		long myChecksumAtStart = JarUtil.getChecksumForJar(logger, processName, "./" + processName + ".jar");
-		long reindexerChecksumAtStart = JarUtil.getChecksumForJar(logger, "reindexer", "../reindexer/reindexer.jar");
 		long timeAtStart = new Date().getTime();
 
 		while (true) {
@@ -53,11 +52,6 @@ public class OmekaExportMain {
 			aspenConn = connectToDatabase();
 
 			if (myChecksumAtStart != JarUtil.getChecksumForJar(logger, processName, "./" + processName + ".jar")) {
-				IndexingUtils.markNightlyIndexNeeded(aspenConn, logger);
-				disconnectDatabase(aspenConn);
-				break;
-			}
-			if (reindexerChecksumAtStart != JarUtil.getChecksumForJar(logger, "reindexer", "../reindexer/reindexer.jar")) {
 				IndexingUtils.markNightlyIndexNeeded(aspenConn, logger);
 				disconnectDatabase(aspenConn);
 				break;
@@ -94,11 +88,6 @@ public class OmekaExportMain {
 			}
 
 			if (myChecksumAtStart != JarUtil.getChecksumForJar(logger, processName, "./" + processName + ".jar")) {
-				IndexingUtils.markNightlyIndexNeeded(aspenConn, logger);
-				disconnectDatabase(aspenConn);
-				break;
-			}
-			if (reindexerChecksumAtStart != JarUtil.getChecksumForJar(logger, "reindexer", "../reindexer/reindexer.jar")) {
 				IndexingUtils.markNightlyIndexNeeded(aspenConn, logger);
 				disconnectDatabase(aspenConn);
 				break;
