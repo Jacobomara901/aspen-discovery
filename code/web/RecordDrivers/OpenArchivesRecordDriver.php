@@ -122,9 +122,11 @@ class OpenArchivesRecordDriver extends IndexRecordDriver {
 		} else {
 			$bookCoverUrl = '';
 		}
-		$bookCoverUrl .= "/bookcover.php?id={$this->getUniqueID()}&size={$size}&type=open_archives";
-
-		return $bookCoverUrl;
+		if (!$this->hasAspenRecord()) {
+			return $bookCoverUrl . "/bookcover.php?id={$this->getUniqueID()}&size={$size}&type=open_archives";
+		}
+		[$recordType, $recordId] = explode(':', $this->fields['aspen_record_id'], 2);
+		return $bookCoverUrl . "/bookcover.php?id={$recordId}&size={$size}&type={$recordType}";
 	}
 
 	private function getAspenRecordPageUrl(): ?string {
