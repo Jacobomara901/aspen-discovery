@@ -126,6 +126,25 @@ class OpenArchivesRecordDriver extends IndexRecordDriver {
 		return $bookCoverUrl;
 	}
 
+	private function getAspenRecordPageUrl(): ?string {
+		return self::getAspenRecordUrl($this->fields['aspen_record_id'] ?? null);
+	}
+
+	public static function getAspenRecordUrl(?string $aspenRecordId): ?string {
+		$modulesByRecordType = [
+			'omeka' => 'Omeka',
+		];
+		$hasRecordType = !empty($aspenRecordId) && str_contains($aspenRecordId, ':');
+		if (!$hasRecordType) {
+			return null;
+		}
+		[$recordType, $recordId] = explode(':', $aspenRecordId, 2);
+		if (!isset($modulesByRecordType[$recordType])) {
+			return null;
+		}
+		return "/{$modulesByRecordType[$recordType]}/{$recordId}/Home";
+	}
+
 	public function getModule(): string {
 		return 'OpenArchives';
 	}
@@ -155,7 +174,15 @@ class OpenArchivesRecordDriver extends IndexRecordDriver {
 	}
 
 	public function getLinkUrl($absolutePath = false) {
-		return $this->fields['identifier'];
+		$aspenRecordUrl = $this->getAspenRecordPageUrl();
+		if ($aspenRecordUrl == null) {
+			return $this->fields['identifier'];
+		}
+		if (!$absolutePath) {
+			return $aspenRecordUrl;
+		}
+		global $configArray;
+		return $configArray['Site']['url'] . $aspenRecordUrl;
 	}
 
 }
