@@ -196,7 +196,8 @@ class OmekaMetadata {
 
 	static String stripHtml(String value) {
 		String withoutTags = HTML_TAG_PATTERN.matcher(value).replaceAll(" ");
-		return StringEscapeUtils.unescapeHtml4(withoutTags).replaceAll("\\s+", " ").trim();
+		String decoded = StringEscapeUtils.unescapeHtml4(withoutTags);
+		return HTML_TAG_PATTERN.matcher(decoded).replaceAll(" ").replaceAll("\\s+", " ").trim();
 	}
 
 	private static String getClassicElementName(String property) {

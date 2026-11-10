@@ -94,6 +94,7 @@ class OmekaRecordDriverTests extends TestCase {
 			[['Line one<br>Line two<br/>Line three'], ['Line one', 'Line two', 'Line three']],
 			[['<p>Deed &amp; map</p>', ' Second  value '], ['Deed & map', 'Second value']],
 			[['<p></p>', ''], []],
+			[['Smith &lt;script&gt;alert(1)&lt;/script&gt;'], ['Smith alert(1)']],
 		];
 	}
 

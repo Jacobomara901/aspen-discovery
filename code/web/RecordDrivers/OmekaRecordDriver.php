@@ -105,7 +105,7 @@ class OmekaRecordDriver extends RecordInterface {
 		$texts = [];
 		foreach ($values as $value) {
 			foreach (preg_split('~</(?:li|p|div|tr|h[1-6])>|<br\s*/?>~i', $value) as $piece) {
-				$text = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($piece))));
+				$text = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode(strip_tags($piece)))));
 				if ($text === '') {
 					continue;
 				}
