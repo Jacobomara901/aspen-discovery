@@ -72,7 +72,7 @@ public class OmekaExtractor {
 
 	public boolean exportOmekaData() {
 		try {
-			addTitleStmt = aspenConn.prepareStatement("INSERT INTO omeka_title (settingId, omekaId, title, mediaType, thumbnailUrl, rawChecksum, rawResponseLength, rawResponse, dateFirstDetected, lastSeen, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, COMPRESS(?), ?, ?, 0)", PreparedStatement.RETURN_GENERATED_KEYS);
+			addTitleStmt = aspenConn.prepareStatement("INSERT INTO omeka_title (settingId, omekaId, title, mediaType, thumbnailUrl, rawChecksum, rawResponseLength, rawResponse, lastSeen, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, COMPRESS(?), ?, 0)", PreparedStatement.RETURN_GENERATED_KEYS);
 			updateTitleStmt = aspenConn.prepareStatement("UPDATE omeka_title SET title = ?, mediaType = ?, thumbnailUrl = ?, rawChecksum = ?, rawResponseLength = ?, rawResponse = COMPRESS(?), lastSeen = ?, deleted = 0 WHERE id = ?");
 			updateLastSeenStmt = aspenConn.prepareStatement("UPDATE omeka_title SET lastSeen = ? WHERE id = ?");
 			markTitleDeletedStmt = aspenConn.prepareStatement("UPDATE omeka_title SET deleted = 1 WHERE id = ?");
@@ -343,7 +343,6 @@ public class OmekaExtractor {
 				addTitleStmt.setLong(7, rawResponseLength);
 				addTitleStmt.setString(8, rawResponse);
 				addTitleStmt.setLong(9, startTimeForLogging);
-				addTitleStmt.setLong(10, startTimeForLogging);
 				addTitleStmt.executeUpdate();
 				ResultSet generatedKeys = addTitleStmt.getGeneratedKeys();
 				if (!generatedKeys.next()) {

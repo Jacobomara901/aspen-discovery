@@ -13,8 +13,6 @@ class OmekaTitle extends DataObject {
 	/** @noinspection PhpUnused */
 	public $rawResponseLength;
 	/** @noinspection PhpUnused */
-	public $dateFirstDetected;
-	/** @noinspection PhpUnused */
 	public $lastSeen;
 	public $deleted;
 

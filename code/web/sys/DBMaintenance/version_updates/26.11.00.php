@@ -115,7 +115,6 @@ function getUpdates26_11_00(): array {
 					rawChecksum BIGINT(20) DEFAULT NULL,
 					rawResponse MEDIUMBLOB DEFAULT NULL,
 					rawResponseLength INT(11) DEFAULT NULL,
-					dateFirstDetected BIGINT(20) DEFAULT NULL,
 					lastSeen INT(11) DEFAULT NULL,
 					deleted TINYINT(1) DEFAULT 0,
 					UNIQUE KEY settingId (settingId, omekaId)
