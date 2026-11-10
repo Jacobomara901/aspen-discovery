@@ -147,6 +147,15 @@ function getUpdates26_11_00(): array {
 				) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
 			]
 		], //omeka_export_log
+		'open_archives_record_omeka_title' => [
+			'title' => 'Open Archives Record Omeka Title',
+			'description' => 'Link open archives records to the Omeka title they index',
+			'continueOnError' => false,
+			'sql' => [
+				'ALTER TABLE open_archives_record ADD COLUMN omekaTitleId INT(11) DEFAULT NULL',
+				'ALTER TABLE open_archives_record ADD INDEX omekaTitleId (omekaTitleId)',
+			]
+		], //open_archives_record_omeka_title
 		'omeka_module' => [
 			'title' => 'Omeka Module',
 			'description' => 'Register the Omeka module',
