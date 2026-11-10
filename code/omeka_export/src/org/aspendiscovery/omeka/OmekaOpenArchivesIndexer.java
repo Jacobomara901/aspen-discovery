@@ -25,6 +25,7 @@ class OmekaOpenArchivesIndexer {
 	private final OmekaExportLogEntry logEntry;
 	private final OmekaScopeMap scopeMap;
 	private final String collectionId;
+	private final long sourceCollection;
 
 	private final Http2SolrClient http2Client;
 	private final ConcurrentUpdateHttp2SolrClient updateServer;
@@ -39,6 +40,7 @@ class OmekaOpenArchivesIndexer {
 		this.logEntry = logEntry;
 		scopeMap = new OmekaScopeMap(aspenConn);
 		collectionId = getCollectionId(setting.getId());
+		sourceCollection = -setting.getId();
 
 		http2Client = new Http2SolrClient.Builder().build();
 		updateServer = new ConcurrentUpdateHttp2SolrClient.Builder(getSolrUrl(configIni), http2Client)
@@ -47,8 +49,8 @@ class OmekaOpenArchivesIndexer {
 				.build();
 
 		getRecordForTitleStmt = aspenConn.prepareStatement("SELECT id FROM open_archives_record WHERE omekaTitleId = ?", ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
-		addRecordStmt = aspenConn.prepareStatement("INSERT INTO open_archives_record (sourceCollection, permanentUrl, lastSeen, omekaTitleId) VALUES (0, ?, ?, ?)", PreparedStatement.RETURN_GENERATED_KEYS);
-		updateRecordStmt = aspenConn.prepareStatement("UPDATE open_archives_record SET permanentUrl = ?, lastSeen = ? WHERE id = ?");
+		addRecordStmt = aspenConn.prepareStatement("INSERT INTO open_archives_record (sourceCollection, permanentUrl, lastSeen, omekaTitleId) VALUES (?, ?, ?, ?)", PreparedStatement.RETURN_GENERATED_KEYS);
+		updateRecordStmt = aspenConn.prepareStatement("UPDATE open_archives_record SET sourceCollection = ?, permanentUrl = ?, lastSeen = ? WHERE id = ?");
 		deleteRecordForTitleStmt = aspenConn.prepareStatement("DELETE FROM open_archives_record WHERE omekaTitleId = ?");
 	}
 
@@ -165,15 +167,17 @@ class OmekaOpenArchivesIndexer {
 		long now = new Date().getTime() / 1000;
 		Long existingRecordId = findRecordId(titleId);
 		if (existingRecordId != null) {
-			updateRecordStmt.setString(1, publicUrl);
-			updateRecordStmt.setLong(2, now);
-			updateRecordStmt.setLong(3, existingRecordId);
+			updateRecordStmt.setLong(1, sourceCollection);
+			updateRecordStmt.setString(2, publicUrl);
+			updateRecordStmt.setLong(3, now);
+			updateRecordStmt.setLong(4, existingRecordId);
 			updateRecordStmt.executeUpdate();
 			return existingRecordId;
 		}
-		addRecordStmt.setString(1, publicUrl);
-		addRecordStmt.setLong(2, now);
-		addRecordStmt.setLong(3, titleId);
+		addRecordStmt.setLong(1, sourceCollection);
+		addRecordStmt.setString(2, publicUrl);
+		addRecordStmt.setLong(3, now);
+		addRecordStmt.setLong(4, titleId);
 		addRecordStmt.executeUpdate();
 		ResultSet generatedKeys = addRecordStmt.getGeneratedKeys();
 		boolean hasGeneratedKey = generatedKeys.next();
