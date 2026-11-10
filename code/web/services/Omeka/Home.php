@@ -19,8 +19,10 @@ class Omeka_Home extends Action {
 
 	function launch() {
 		global $interface;
+		global $enabledModules;
 
-		if (!$this->recordDriver->isValid()) {
+		$canShowRecord = array_key_exists('Omeka', $enabledModules) && $this->recordDriver->isValid();
+		if (!$canShowRecord) {
 			$this->display('../Record/invalidRecord.tpl', 'Invalid Record', '');
 			die();
 		}
