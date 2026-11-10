@@ -187,8 +187,7 @@ class Admin_Locations extends ObjectEditor {
 			if (!$activeObject->useLibraryCombinedResultsSettings || !$activeObject->enableCombinedResults || empty($activeObject->getCombinedResultSections())) {
 				unset($settings['combinedResults']);
 			}
-			$hasNoEContentScopes = $activeObject->axis360ScopeId <= -1 && empty($activeObject->getCloudLibraryScope()) && $activeObject->hooplaScopeId <= -1 && empty($activeObject->getLocationOverdriveScopes()) && $activeObject->palaceProjectScopeId <= -1 && empty($activeObject->getSideLoadScopes()) && empty($activeObject->getOmekaScopes());
-			if ($hasNoEContentScopes) {
+			if ($activeObject->axis360ScopeId <= -1 && empty($activeObject->getCloudLibraryScope()) && $activeObject->hooplaScopeId <= -1 && empty($activeObject->getLocationOverdriveScopes()) && $activeObject->palaceProjectScopeId <= -1 && empty($activeObject->getSideLoadScopes())) {
 				unset($settings['eContent']);
 			}
 			if (empty($activeObject->getMoreDetailsOptions())) {
