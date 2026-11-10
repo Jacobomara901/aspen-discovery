@@ -1565,10 +1565,6 @@ class BookCoverProcessor {
 					if ($this->getPalaceProjectCover($relatedRecord->id)) {
 						return true;
 					}
-				} elseif (strcasecmp($relatedRecord->source, 'omeka') == 0) {
-					if ($this->getOmekaCover($relatedRecord->id)) {
-						return true;
-					}
 				} elseif (strcasecmp($relatedRecord->source, 'Colorado State Government Documents') == 0) {
 					if ($this->getColoradoGovDocCover()) {
 						return true;
