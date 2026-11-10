@@ -168,7 +168,7 @@ function getUpdates26_11_00(): array {
 			'description' => 'Add the Administer Omeka permission and grant it to the opacAdmin role',
 			'continueOnError' => false,
 			'sql' => [
-				"INSERT IGNORE INTO permissions (sectionName, name, requiredModule, weight, description) VALUES ('Cataloging & eContent', 'Administer Omeka', 'Omeka', 160, 'Allows the user to configure Omeka integration for all libraries.')",
+				"INSERT IGNORE INTO permissions (sectionName, name, requiredModule, weight, description) VALUES ('Open Archives', 'Administer Omeka', 'Omeka', 160, 'Allows the user to configure Omeka integration for all libraries.')",
 				"INSERT IGNORE INTO role_permissions(roleId, permissionId) VALUES ((SELECT roleId from roles where name='opacAdmin'), (SELECT id from permissions where name='Administer Omeka'))",
 			]
 		], //omeka_permission
