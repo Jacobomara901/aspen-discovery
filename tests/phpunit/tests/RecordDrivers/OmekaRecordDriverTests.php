@@ -87,4 +87,18 @@ class OmekaRecordDriverTests extends TestCase {
 		$this->assertNull(OmekaRecordDriver::describeMediaFile($media));
 	}
 
+	public static function htmlValueProvider(): array {
+		return [
+			[['Plain text'], ['Plain text']],
+			[["<ul>\n<li>Howell Area Archives</li>\n<li><span>Duane Zemper</span></li>\n</ul>"], ['Howell Area Archives', 'Duane Zemper']],
+			[['Line one<br>Line two<br/>Line three'], ['Line one', 'Line two', 'Line three']],
+			[['<p>Deed &amp; map</p>', ' Second  value '], ['Deed & map', 'Second value']],
+			[['<p></p>', ''], []],
+		];
+	}
+
+	#[DataProvider('htmlValueProvider')]
+	public function testSplitHtmlValues(array $values, array $expected): void {
+		$this->assertEquals($expected, OmekaRecordDriver::splitHtmlValues($values));
+	}
 }

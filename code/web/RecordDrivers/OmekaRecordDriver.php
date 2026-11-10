@@ -85,7 +85,7 @@ class OmekaRecordDriver extends RecordInterface {
 
 	private static function getAllLiteralValuesFrom(object $resource, string $property): array {
 		if (self::isClassicResource($resource)) {
-			return self::getClassicElementTexts($resource, $property);
+			return self::splitHtmlValues(self::getClassicElementTexts($resource, $property));
 		}
 		$literalValues = [];
 		$values = $resource->{$property} ?? null;
@@ -97,7 +97,21 @@ class OmekaRecordDriver extends RecordInterface {
 				$literalValues[] = $value->{'@value'};
 			}
 		}
-		return $literalValues;
+		return self::splitHtmlValues($literalValues);
+	}
+
+	public static function splitHtmlValues(array $values): array {
+		$texts = [];
+		foreach ($values as $value) {
+			foreach (preg_split('~</(?:li|p|div|tr|h[1-6])>|<br\s*/?>~i', $value) as $piece) {
+				$text = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($piece))));
+				if ($text === '') {
+					continue;
+				}
+				$texts[] = $text;
+			}
+		}
+		return $texts;
 	}
 
 	private static function getClassicElementTexts(object $resource, string $property): array {
