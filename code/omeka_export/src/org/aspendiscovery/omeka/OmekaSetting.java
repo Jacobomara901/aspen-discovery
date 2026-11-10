@@ -11,10 +11,12 @@ public class OmekaSetting {
 	private final String name;
 	private final String baseUrl;
 	private final boolean classic;
+	private final String siteSlug;
 	private final String apiKeyIdentity;
 	private final String apiKeyCredential;
 	private final boolean doFullReload;
 	private final boolean groupItemsByTitle;
+	private final boolean indexFileMetadata;
 	private final long lastUpdateOfChangedRecords;
 	private final long lastUpdateOfAllRecords;
 
@@ -23,10 +25,12 @@ public class OmekaSetting {
 		name = settingsRS.getString("name");
 		baseUrl = trimTrailingSlash(settingsRS.getString("baseUrl"));
 		classic = "classic".equals(settingsRS.getString("apiVersion"));
+		siteSlug = settingsRS.getString("siteSlug");
 		apiKeyIdentity = settingsRS.getString("apiKeyIdentity");
 		apiKeyCredential = decryptCredential(settingsRS.getString("apiKeyCredential"), serverName, logger);
 		doFullReload = settingsRS.getBoolean("runFullUpdate");
 		groupItemsByTitle = settingsRS.getBoolean("groupItemsByTitle");
+		indexFileMetadata = settingsRS.getBoolean("indexFileMetadata");
 		lastUpdateOfChangedRecords = settingsRS.getLong("lastUpdateOfChangedRecords");
 		lastUpdateOfAllRecords = settingsRS.getLong("lastUpdateOfAllRecords");
 	}
@@ -74,6 +78,10 @@ public class OmekaSetting {
 		return groupItemsByTitle;
 	}
 
+	boolean indexesFileMetadata() {
+		return indexFileMetadata;
+	}
+
 	long getLastUpdateOfChangedRecords() {
 		return Math.max(lastUpdateOfChangedRecords, lastUpdateOfAllRecords);
 	}
@@ -84,6 +92,13 @@ public class OmekaSetting {
 
 	boolean isClassic() {
 		return classic;
+	}
+
+	String getPublicUrl(long omekaId) {
+		if (classic) {
+			return baseUrl + "/items/show/" + omekaId;
+		}
+		return baseUrl + "/s/" + siteSlug + "/item/" + omekaId;
 	}
 
 	boolean hasApiKey() {
