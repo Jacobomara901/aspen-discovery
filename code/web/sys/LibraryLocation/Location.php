@@ -1386,7 +1386,6 @@ class Location extends DataObject {
 						'canEdit' => true,
 						'canAddNew' => true,
 						'canDelete' => true,
-						'forcesReindex' => true,
 					],
 				],
 			];

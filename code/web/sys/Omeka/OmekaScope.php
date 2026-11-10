@@ -61,7 +61,6 @@ class OmekaScope extends DataObject {
 				'label' => 'Include All Item Sets',
 				'description' => 'Include every item from the server. This should be checked or a list of item sets to include should be provided.',
 				'default' => 0,
-				'forcesReindex' => true,
 				'onchange' => 'return AspenDiscovery.Admin.updateOmekaScopeFields(this);',
 			],
 			'itemSetIds' => [
@@ -70,7 +69,6 @@ class OmekaScope extends DataObject {
 				'label' => 'Item Set IDs',
 				'description' => 'A comma separated list of Omeka S item set ids or Omeka Classic collection ids to include when Include All Item Sets is not checked.',
 				'maxLength' => 500,
-				'forcesReindex' => true,
 			],
 
 			'libraries' => [
@@ -88,7 +86,6 @@ class OmekaScope extends DataObject {
 				'canEdit' => false,
 				'canAddNew' => true,
 				'canDelete' => true,
-				'forcesReindex' => true,
 			],
 
 			'locations' => [
@@ -106,7 +103,6 @@ class OmekaScope extends DataObject {
 				'canEdit' => false,
 				'canAddNew' => true,
 				'canDelete' => true,
-				'forcesReindex' => true,
 			],
 		];
 
