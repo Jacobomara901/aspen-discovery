@@ -146,7 +146,6 @@ class GroupedWork_AJAX extends JSON_Action {
 				'cloudLibraryRecord'  => 'CloudLibraryRecordDriver',
 				'axis360Record'       => 'Axis360RecordDriver',
 				'palaceProjectRecord' => 'PalaceProjectRecordDriver',
-				'omekaRecord'         => 'OmekaRecordDriver',
 			];
 			$recordType = $_REQUEST['recordType'];
 
