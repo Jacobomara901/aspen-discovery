@@ -1,10 +1,5 @@
-{include file="GroupedWork/load-full-record-view-enrichment.tpl" recordType="omekaRecord" recordId=$recordDriver->getId()}
-
 {strip}
 	<div class="col-xs-12">
-		{* Search Navigation *}
-		{include file="GroupedWork/search-results-navigation.tpl"}
-
 		{* Display Title *}
 		<h1>
 			{$recordDriver->getTitle()|removeTrailingPunctuation|escape}
@@ -19,9 +14,6 @@
 					<div id="recordCover" class="text-center row">
 						<a href="#" onclick="return AspenDiscovery.Omeka.getLargeCover('{$recordDriver->getUniqueID()}')"><img alt="{translate text='Book Cover' inAttribute=true isPublicFacing=true}" class="img-thumbnail{if $useOriginalCoverUrls} use-original-covers{/if} {$coverStyle}" src="{$recordDriver->getBookcoverUrl('medium')}" role="presentation"></a>
 					</div>
-				{/if}
-				{if !empty($showRatings)}
-					{include file="GroupedWork/title-rating-full.tpl" showFavorites=0 ratingData=$recordDriver->getRatingData() showNotInterested=false hideReviewButton=true}
 				{/if}
 			</div>
 
@@ -44,19 +36,11 @@
 						<div class="btn-toolbar">
 							<div class="btn-group btn-group-vertical btn-block">
 								{foreach from=$actions item=curAction}
-									{if !empty($curAction.url) && strlen($curAction.url) > 0}
-										<a href="{$curAction.url}" {if !empty($curAction.target)}target="{$curAction.target}"{/if} class="btn btn-sm {if empty($curAction.btnType)}btn-action{else}{$curAction.btnType}{/if} btn-wrap" {if !empty($curAction.alt)}title="{translate text=$curAction.alt inAttribute=true isPublicFacing=true}"{/if}>{translate text=$curAction.title isPublicFacing=true}</a>
-									{else}
-										<a href="#" class="btn btn-sm {if empty($curAction.btnType)}btn-action{else}{$curAction.btnType}{/if} btn-wrap" onclick="{$curAction.onclick}" {if !empty($curAction.alt)}title="{translate text=$curAction.alt inAttribute=true isPublicFacing=true}"{/if}>{translate text=$curAction.title isPublicFacing=true}</a>
-									{/if}
+									<a href="{$curAction.url}" {if !empty($curAction.target)}target="{$curAction.target}"{/if} class="btn btn-sm {if empty($curAction.btnType)}btn-action{else}{$curAction.btnType}{/if} btn-wrap" {if !empty($curAction.alt)}title="{translate text=$curAction.alt inAttribute=true isPublicFacing=true}"{/if}>{translate text=$curAction.title isPublicFacing=true}</a>
 								{/foreach}
 							</div>
 						</div>
 					</div>
-				</div>
-
-				<div class="row">
-					{include file='GroupedWork/result-tools-horizontal.tpl' ratingData=$recordDriver->getRatingData() recordUrl=$recordDriver->getLinkUrl() showMoreInfo=false showNotInterested=false}
 				</div>
 
 			</div>

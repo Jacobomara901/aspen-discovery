@@ -1,52 +1,47 @@
 <?php
 
 require_once ROOT_DIR . '/RecordDrivers/RecordInterface.php';
-require_once ROOT_DIR . '/RecordDrivers/GroupedWorkSubDriver.php';
 require_once ROOT_DIR . '/sys/Omeka/OmekaTitle.php';
 require_once ROOT_DIR . '/sys/Omeka/OmekaSetting.php';
 
-class OmekaRecordDriver extends GroupedWorkSubDriver {
-	protected ?string $id = null;
+class OmekaRecordDriver extends RecordInterface {
+	private string $id;
 	private ?OmekaTitle $omekaTitle;
 	private ?stdClass $omekaRawMetadata = null;
 	private ?OmekaSetting $omekaSetting = null;
 	private bool $valid;
 
-	public function __construct($recordId = null, $groupedWork = null) {
-		$this->id = $recordId;
+	public function __construct($recordData) {
+		$this->id = (string)$recordData;
 
 		$this->omekaTitle = new OmekaTitle();
-		$this->omekaTitle->id = $recordId;
-		$this->valid = is_numeric($recordId) && $this->omekaTitle->find(true);
+		$this->omekaTitle->id = $recordData;
+		$this->valid = is_numeric($recordData) && $this->omekaTitle->find(true);
 		if (!$this->valid) {
 			$this->omekaTitle = null;
 			return;
 		}
 		$this->omekaRawMetadata = json_decode($this->omekaTitle->rawResponse);
-		parent::__construct($groupedWork);
 	}
 
-	public function getIdWithSource(): string {
-		return 'omeka:' . $this->id;
-	}
-
-	public function loadGroupedWork(): void {
-		if ($this->groupedWork == null) {
-			require_once ROOT_DIR . '/sys/Grouping/GroupedWorkPrimaryIdentifier.php';
-			require_once ROOT_DIR . '/sys/Grouping/GroupedWork.php';
-			$groupedWork = new GroupedWork();
-			$query = "SELECT grouped_work.* FROM grouped_work INNER JOIN grouped_work_primary_identifiers ON grouped_work.id = grouped_work_id WHERE type='omeka' AND identifier = '" . $this->getUniqueID() . "'";
-			$groupedWork->query($query);
-
-			if ($groupedWork->getNumResults() == 1) {
-				$groupedWork->fetch();
-				$this->groupedWork = clone $groupedWork;
-			}
-		}
+	function isValid(): bool {
+		return $this->valid;
 	}
 
 	public function getModule(): string {
 		return 'Omeka';
+	}
+
+	public function getRecordType(): string {
+		return 'omeka';
+	}
+
+	public function getUniqueID(): string {
+		return $this->id;
+	}
+
+	public function getPermanentId(): string {
+		return $this->id;
 	}
 
 	private function getSetting(): ?OmekaSetting {
@@ -123,42 +118,27 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 		return $texts;
 	}
 
+	public function getBookcoverUrl($size = 'small', $absolutePath = false) {
+		global $configArray;
+		$bookCoverUrl = $absolutePath ? $configArray['Site']['url'] : '';
+		return $bookCoverUrl . "/bookcover.php?id={$this->id}&size={$size}&type=omeka";
+	}
+
+	function getOmekaBookcoverUrl(): ?string {
+		if (!empty($this->omekaTitle->thumbnailUrl)) {
+			return $this->omekaTitle->thumbnailUrl;
+		}
+		return null;
+	}
+
 	public function getStaffView(): string {
 		global $interface;
-		$groupedWorkDriver = $this->getGroupedWorkDriver();
-		$hasValidGroupedWork = $groupedWorkDriver != null && $groupedWorkDriver->isValid();
-		$interface->assign('hasValidGroupedWork', $hasValidGroupedWork);
-		if ($hasValidGroupedWork) {
-			$groupedWorkDriver->assignGroupedWorkStaffView();
-
-			require_once ROOT_DIR . '/sys/Grouping/NonGroupedRecord.php';
-			$nonGroupedRecord = new NonGroupedRecord();
-			$nonGroupedRecord->source = $this->getRecordType();
-			$nonGroupedRecord->recordId = $this->id;
-			if ($nonGroupedRecord->find(true)) {
-				$interface->assign('isUngrouped', true);
-				$interface->assign('ungroupingId', $nonGroupedRecord->id);
-			} else {
-				$interface->assign('isUngrouped', false);
-			}
-		}
-
-		$interface->assign('bookcoverInfo', $this->getBookcoverInfo());
 		$interface->assign('omekaExtract', $this->getStaffViewExtract());
-
 		return 'RecordDrivers/Omeka/staff-view.tpl';
 	}
 
 	public function getTitle(): string {
 		return $this->omekaTitle->title;
-	}
-
-	public function getShortTitle(): string {
-		return $this->omekaTitle->title;
-	}
-
-	public function getSubtitle(): string {
-		return '';
 	}
 
 	public function getAuthor(): string {
@@ -177,32 +157,10 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 		return $this->getFirstLiteralValue('dcterms:description') ?? '';
 	}
 
-	public function getTableOfContents(): array {
-		return [];
-	}
-
-	public function getUniqueID(): string {
-		return $this->id;
-	}
-
 	public function getMoreDetailsOptions(): array {
 		global $interface;
 
 		$moreDetailsOptions = $this->getBaseMoreDetailsOptions(false);
-
-		$groupedWorkDriver = $this->getGroupedWorkDriver();
-		if ($groupedWorkDriver != null) {
-			$relatedRecords = $groupedWorkDriver->getRelatedRecords();
-			if (count($relatedRecords) > 1) {
-				$interface->assign('relatedManifestations', $groupedWorkDriver->getRelatedManifestations());
-				$interface->assign('workId', $groupedWorkDriver->getPermanentId());
-				$moreDetailsOptions['otherEditions'] = [
-					'label' => 'Other Editions and Formats',
-					'body' => $interface->fetch('GroupedWork/relatedManifestations.tpl'),
-					'hideByDefault' => false,
-				];
-			}
-		}
 
 		$moreDetailsOptions['moreDetails'] = [
 			'label' => 'More Details',
@@ -221,10 +179,6 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 			'label' => 'Subjects',
 			'body' => $interface->fetch('RecordDrivers/Omeka/view-subjects.tpl'),
 		];
-		$moreDetailsOptions['citations'] = [
-			'label' => 'Citations',
-			'body' => $interface->fetch('Record/cite.tpl'),
-		];
 
 		if ($interface->getVariable('showStaffView')) {
 			$moreDetailsOptions['staff'] = [
@@ -237,44 +191,25 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 		return $this->filterAndSortMoreDetailsOptions($moreDetailsOptions);
 	}
 
-	public function getISBNs(): array {
-		return [];
-	}
-
-	public function getOCLCNumber(): string {
-		return '';
-	}
-
-	public function getISSNs(): array {
-		return [];
-	}
-
-	protected ?array $_actions = null;
-
-	public function getRecordActions($relatedRecord, $variationId, $isAvailable, $isHoldable, $volumeData = null): array {
-		if ($this->_actions === null) {
-			$this->_actions = [];
-			$publicUrl = $this->getPublicUrl();
-			if ($publicUrl != null) {
-				$setting = $this->getSetting();
-				$this->_actions[] = [
-					'title' => translate([
-						'text' => 'View Online',
-						'isPublicFacing' => true,
-					]),
-					'url' => $publicUrl,
-					'requireLogin' => false,
-					'type' => 'access_online',
-					'alt' => 'Available online from ' . $setting->name,
-					'target' => '_blank',
-				];
-			}
+	public function getRecordActions(): array {
+		$publicUrl = $this->getPublicUrl();
+		if ($publicUrl == null) {
+			return [];
 		}
-		return $this->_actions;
-	}
-
-	function getEditions(): array {
-		return [];
+		$setting = $this->getSetting();
+		return [
+			[
+				'title' => translate([
+					'text' => 'View Online',
+					'isPublicFacing' => true,
+				]),
+				'url' => $publicUrl,
+				'requireLogin' => false,
+				'type' => 'access_online',
+				'alt' => 'Available online from ' . $setting->name,
+				'target' => '_blank',
+			],
+		];
 	}
 
 	private function getFormatFromMediaType(): string {
@@ -304,19 +239,6 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 		return [$this->getFormatFromMediaType()];
 	}
 
-	function getFormatCategory(): string|array|null {
-		return [self::getFormatCategoryForFormat($this->getFormatFromMediaType())];
-	}
-
-	public static function getFormatCategoryForFormat(string $format): string {
-		return match ($format) {
-			'PDF' => 'eBook',
-			'eAudio' => 'Audio Books',
-			'eVideo' => 'Movies',
-			default => 'Other',
-		};
-	}
-
 	public function getLanguage() {
 		$languageValue = $this->getFirstLiteralValue('dcterms:language');
 		if ($languageValue == null) {
@@ -341,14 +263,6 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 			return $languageValue;
 		}
 		return $threeLetterCode;
-	}
-
-	public function getNumHolds(): int {
-		return 0;
-	}
-
-	function getPlacesOfPublication(): array {
-		return [];
 	}
 
 	function getPublishers(): array {
@@ -380,43 +294,23 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 		return htmlentities(implode(', ', $parts));
 	}
 
-	public function getRecordType(): string {
-		return 'omeka';
-	}
-
-	function getRelatedRecord(): ?Grouping_Record {
-		$id = 'omeka:' . $this->id;
-		return $this->getGroupedWorkDriver()->getRelatedRecord($id);
-	}
-
-	public function getSemanticData(): ?array {
-		$relatedRecord = $this->getRelatedRecord();
-		if ($relatedRecord == null) {
-			return null;
-		}
-		require_once ROOT_DIR . '/RecordDrivers/LDRecordOffer.php';
-		$linkedDataRecord = new LDRecordOffer($relatedRecord);
-		$semanticData [] = [
-			'@context' => 'http://schema.org',
-			'@type' => $linkedDataRecord->getWorkType(),
-			'name' => $this->getTitle(),
-			'creator' => $this->getPrimaryAuthor(),
-			'isAccessibleForFree' => true,
-			'image' => $this->getBookcoverUrl('medium'),
-			"offers" => $linkedDataRecord->getOffers(),
-		];
-
+	public function getSemanticData(): array {
 		global $interface;
 		$interface->assign('og_title', $this->getTitle());
 		$interface->assign('og_description', strip_tags($this->getDescription()));
-		$interface->assign('og_type', $this->getGroupedWorkDriver()->getOGType());
-		$interface->assign('og_image', $this->getBookcoverUrl('medium'));
+		$interface->assign('og_image', $this->getBookcoverUrl('medium', true));
 		$interface->assign('og_url', $this->getAbsoluteUrl());
-		return $semanticData;
-	}
-
-	function isValid(): bool {
-		return $this->valid;
+		return [
+			[
+				'@context' => 'http://schema.org',
+				'@type' => 'CreativeWork',
+				'name' => $this->getTitle(),
+				'creator' => $this->getPrimaryAuthor(),
+				'isAccessibleForFree' => true,
+				'image' => $this->getBookcoverUrl('medium', true),
+				'url' => $this->getPublicUrl(),
+			],
+		];
 	}
 
 	function loadSubjects(): void {
@@ -425,25 +319,11 @@ class OmekaRecordDriver extends GroupedWorkSubDriver {
 	}
 
 	function getStatusSummary(): array {
-		$statusSummary = [];
-		$relatedRecord = $this->getRelatedRecord();
-		if ($relatedRecord == null) {
-			$statusSummary['status'] = 'Unavailable';
-			$statusSummary['available'] = false;
-			$statusSummary['class'] = 'unavailable';
-		} else {
-			$statusSummary['status'] = 'Available Online';
-			$statusSummary['available'] = true;
-			$statusSummary['class'] = 'available';
-		}
-		return $statusSummary;
-	}
-
-	function getOmekaBookcoverUrl(): ?string {
-		if (!empty($this->omekaTitle->thumbnailUrl)) {
-			return $this->omekaTitle->thumbnailUrl;
-		}
-		return null;
+		return [
+			'status' => 'Available Online',
+			'available' => true,
+			'class' => 'available',
+		];
 	}
 
 	private function getStaffViewExtract(): ?object {

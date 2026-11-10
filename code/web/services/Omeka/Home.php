@@ -1,12 +1,21 @@
 <?php
-require_once ROOT_DIR . '/GroupedWorkSubRecordHomeAction.php';
-require_once ROOT_DIR . '/sys/Omeka/OmekaTitle.php';
+require_once ROOT_DIR . '/Action.php';
 require_once ROOT_DIR . '/RecordDrivers/OmekaRecordDriver.php';
 
-/**
- * @property OmekaRecordDriver $recordDriver
- */
-class Omeka_Home extends GroupedWorkSubRecordHomeAction {
+class Omeka_Home extends Action {
+	private OmekaRecordDriver $recordDriver;
+	private string $id;
+	private $lastSearch;
+
+	public function __construct() {
+		parent::__construct(false);
+		global $interface;
+
+		$this->id = strip_tags($_REQUEST['id']);
+		$interface->assign('id', $this->id);
+
+		$this->recordDriver = new OmekaRecordDriver($this->id);
+	}
 
 	function launch() {
 		global $interface;
@@ -16,36 +25,12 @@ class Omeka_Home extends GroupedWorkSubRecordHomeAction {
 			die();
 		}
 
-		$groupedWork = $this->recordDriver->getGroupedWorkDriver();
-		if (is_null($groupedWork) || !$groupedWork->isValid()) {
-			$interface->assign('invalidWork', true);
-			$this->display('../Record/invalidRecord.tpl', 'Invalid Record', '');
-			die();
-		}
-
 		$interface->assign('recordDriver', $this->recordDriver);
-		$interface->assign('groupedWorkDriver', $this->recordDriver->getGroupedWorkDriver());
-
-		$holdingsSummary = $this->recordDriver->getStatusSummary();
-		$interface->assign('holdingsSummary', $holdingsSummary);
-
-		$interface->assign('actions', $this->recordDriver->getRecordActions(null, null, $holdingsSummary['available'], true, null));
-
-		$this->loadCitations();
+		$interface->assign('holdingsSummary', $this->recordDriver->getStatusSummary());
+		$interface->assign('actions', $this->recordDriver->getRecordActions());
 
 		$this->lastSearch = $_SESSION['lastSearchURL'] ?? false;
 		$interface->assign('lastSearch', $this->lastSearch);
-
-		$searchSource = !empty($_REQUEST['searchSource']) ? $_REQUEST['searchSource'] : 'local';
-		$searchObject = SearchObjectFactory::initSearchObject();
-		$searchObject->init($searchSource);
-		$searchObject->getNextPrevLinks();
-
-		require_once ROOT_DIR . '/sys/UserLists/UserList.php';
-		$appearsOnLists = UserList::getUserListsForRecord('GroupedWork', $this->recordDriver->getPermanentId());
-		$interface->assign('appearsOnLists', $appearsOnLists);
-
-		$groupedWork->loadReadingHistoryIndicator();
 
 		global $library;
 		$groupedWorkDisplaySettings = $library->getGroupedWorkDisplaySettings();
@@ -63,7 +48,14 @@ class Omeka_Home extends GroupedWorkSubRecordHomeAction {
 		$this->display('full-record.tpl', $this->recordDriver->getTitle(), '', false);
 	}
 
-	function loadRecordDriver($id) {
-		$this->recordDriver = new OmekaRecordDriver($id);
+	function getBreadcrumbs(): array {
+		$breadcrumbs = [];
+		if (!empty($this->lastSearch)) {
+			$breadcrumbs[] = new Breadcrumb($this->lastSearch, 'History & Archives Search Results');
+		}
+		if ($this->recordDriver->isValid()) {
+			$breadcrumbs[] = new Breadcrumb('', $this->recordDriver->getTitle(), false);
+		}
+		return $breadcrumbs;
 	}
 }

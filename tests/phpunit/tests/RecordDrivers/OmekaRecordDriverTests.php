@@ -30,21 +30,6 @@ class OmekaRecordDriverTests extends TestCase {
 		$this->assertEquals($expectedFormat, OmekaRecordDriver::getFormatForMediaType($mediaType));
 	}
 
-	public static function formatCategoryProvider(): array {
-		return [
-			['PDF', 'eBook'],
-			['eAudio', 'Audio Books'],
-			['eVideo', 'Movies'],
-			['Photo', 'Other'],
-			['Web Content', 'Other'],
-		];
-	}
-
-	#[DataProvider('formatCategoryProvider')]
-	public function testGetFormatCategoryForFormat(string $format, string $expectedCategory): void {
-		$this->assertEquals($expectedCategory, OmekaRecordDriver::getFormatCategoryForFormat($format));
-	}
-
 	public static function languageValueProvider(): array {
 		return [
 			['eng', 'eng'],
@@ -101,4 +86,5 @@ class OmekaRecordDriverTests extends TestCase {
 		$media = json_decode('{"id": 1, "mime_type": "image/jpeg", "element_texts": []}');
 		$this->assertNull(OmekaRecordDriver::describeMediaFile($media));
 	}
+
 }
