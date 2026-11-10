@@ -7,7 +7,6 @@ import org.apache.logging.log4j.Logger;
 import org.aspen_discovery.grouping.RecordGroupingProcessor;
 import org.aspen_discovery.grouping.RemoveRecordFromWorkResult;
 import org.aspen_discovery.reindexer.GroupedWorkIndexer;
-import org.aspen_discovery.reindexer.OmekaProcessor;
 import org.ini4j.Ini;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -299,7 +298,7 @@ public class OmekaExtractor {
 				existingTitle.setFoundInExport(true);
 			}
 
-			String publicFlagKey = OmekaProcessor.isClassicItem(item) ? "public" : "o:is_public";
+			String publicFlagKey = OmekaMetadata.isClassicItem(item) ? "public" : "o:is_public";
 			boolean isPublic = item.optBoolean(publicFlagKey, true);
 			if (!isPublic) {
 				boolean activeTitleBecamePrivate = !isNewTitle && !existingTitle.isDeleted();
@@ -343,7 +342,7 @@ public class OmekaExtractor {
 				return;
 			}
 			JSONObject primaryMedia = item.optJSONObject(PRIMARY_MEDIA_KEY);
-			String mediaType = OmekaProcessor.getPrimaryMediaType(primaryMedia);
+			String mediaType = OmekaMetadata.getPrimaryMediaType(primaryMedia);
 			String thumbnailUrl = getThumbnailUrl(primaryMedia);
 			String rawResponse = item.toString();
 
@@ -395,7 +394,7 @@ public class OmekaExtractor {
 	}
 
 	private long getItemId(JSONObject item) {
-		if (OmekaProcessor.isClassicItem(item)) {
+		if (OmekaMetadata.isClassicItem(item)) {
 			return item.getLong("id");
 		}
 		return item.getLong("o:id");
@@ -424,7 +423,7 @@ public class OmekaExtractor {
 	}
 
 	private String getTitleForItem(JSONObject item) {
-		String title = OmekaProcessor.getFirstLiteralValue(item, "dcterms:title");
+		String title = OmekaMetadata.getFirstLiteralValue(item, "dcterms:title");
 		if (title == null) {
 			title = item.optString("o:title", null);
 		}
@@ -439,7 +438,7 @@ public class OmekaExtractor {
 	}
 
 	private String getItemSetIdsForItem(JSONObject item) {
-		if (OmekaProcessor.isClassicItem(item)) {
+		if (OmekaMetadata.isClassicItem(item)) {
 			JSONObject collection = item.optJSONObject("collection");
 			if (collection == null || !collection.has("id")) {
 				return "";
@@ -489,7 +488,7 @@ public class OmekaExtractor {
 	}
 
 	private boolean hasMedia(JSONObject item) {
-		if (OmekaProcessor.isClassicItem(item)) {
+		if (OmekaMetadata.isClassicItem(item)) {
 			JSONObject filesInfo = item.optJSONObject("files");
 			return filesInfo != null && filesInfo.optInt("count", 0) > 0;
 		}
@@ -498,7 +497,7 @@ public class OmekaExtractor {
 	}
 
 	private ArrayList<JSONObject> fetchMediaList(JSONObject item) {
-		if (OmekaProcessor.isClassicItem(item)) {
+		if (OmekaMetadata.isClassicItem(item)) {
 			return fetchClassicFiles(item);
 		}
 		return fetchMediaForItem(item);
@@ -649,7 +648,7 @@ public class OmekaExtractor {
 				trimmedMedia.put(key, media.get(key));
 			}
 		}
-		if (OmekaProcessor.isClassicItem(media)) {
+		if (OmekaMetadata.isClassicItem(media)) {
 			trimmedMedia.put("element_texts", trimClassicElementTexts(media.optJSONArray("element_texts")));
 			return trimmedMedia;
 		}
