@@ -292,8 +292,8 @@ public class OmekaExtractor {
 			boolean isPublic = item.optBoolean(publicFlagKey, true);
 			if (!isPublic) {
 				boolean activeTitleBecamePrivate = !isNewTitle && !existingTitle.isDeleted();
-				if (activeTitleBecamePrivate) {
-					removeTitle(existingTitle.getId());
+				boolean titleWasRemoved = activeTitleBecamePrivate && removeTitle(existingTitle.getId());
+				if (titleWasRemoved) {
 					logEntry.incDeleted();
 				}
 				logEntry.incSkipped();
@@ -775,18 +775,24 @@ public class OmekaExtractor {
 				continue;
 			}
 			try {
-				removeTitle(existingTitle.getId());
-				logEntry.incDeleted();
+				boolean titleWasRemoved = removeTitle(existingTitle.getId());
+				if (titleWasRemoved) {
+					logEntry.incDeleted();
+				}
 			} catch (Exception e) {
 				logEntry.incErrors("Error removing Omeka title " + existingTitle.getId(), e);
 			}
 		}
 	}
 
-	private void removeTitle(long titleId) throws SQLException {
+	private boolean removeTitle(long titleId) throws SQLException {
+		boolean removedFromIndex = getOpenArchivesIndexer().deleteTitle(titleId);
+		if (!removedFromIndex) {
+			return false;
+		}
 		markTitleDeletedStmt.setLong(1, titleId);
 		markTitleDeletedStmt.executeUpdate();
-		getOpenArchivesIndexer().deleteTitle(titleId);
+		return true;
 	}
 
 	private JSONObject loadStoredResponse(long titleId) {

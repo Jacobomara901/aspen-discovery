@@ -126,17 +126,19 @@ class OmekaOpenArchivesIndexer {
 		}
 	}
 
-	void deleteTitle(long titleId) {
+	boolean deleteTitle(long titleId) {
 		try {
 			Long recordId = findRecordId(titleId);
 			if (recordId == null) {
-				return;
+				return true;
 			}
 			updateServer.deleteByQuery("id:\"" + recordId + "\"");
 			deleteRecordForTitleStmt.setLong(1, titleId);
 			deleteRecordForTitleStmt.executeUpdate();
+			return true;
 		} catch (SQLException | SolrServerException | IOException e) {
 			logEntry.incErrors("Error removing Omeka title " + titleId + " from the open archives index", e);
+			return false;
 		}
 	}
 
