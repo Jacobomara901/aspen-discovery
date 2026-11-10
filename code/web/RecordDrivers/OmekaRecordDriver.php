@@ -16,7 +16,8 @@ class OmekaRecordDriver extends RecordInterface {
 
 		$this->omekaTitle = new OmekaTitle();
 		$this->omekaTitle->id = $recordData;
-		$this->valid = is_numeric($recordData) && $this->omekaTitle->find(true);
+		$titleExists = is_numeric($recordData) && $this->omekaTitle->find(true);
+		$this->valid = $titleExists && !$this->omekaTitle->deleted;
 		if (!$this->valid) {
 			$this->omekaTitle = null;
 			return;
