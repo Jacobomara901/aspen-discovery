@@ -2,7 +2,6 @@ package org.aspendiscovery.omeka;
 
 import com.turning_leaf_technologies.config.ConfigUtil;
 import com.turning_leaf_technologies.file.JarUtil;
-import com.turning_leaf_technologies.indexing.IndexingUtils;
 import com.turning_leaf_technologies.logging.LoggingUtil;
 import com.turning_leaf_technologies.strings.AspenStringUtils;
 import com.turning_leaf_technologies.util.SystemUtils;
@@ -52,7 +51,6 @@ public class OmekaExportMain {
 			aspenConn = connectToDatabase();
 
 			if (myChecksumAtStart != JarUtil.getChecksumForJar(logger, processName, "./" + processName + ".jar")) {
-				IndexingUtils.markNightlyIndexNeeded(aspenConn, logger);
 				disconnectDatabase(aspenConn);
 				break;
 			}
@@ -88,7 +86,6 @@ public class OmekaExportMain {
 			}
 
 			if (myChecksumAtStart != JarUtil.getChecksumForJar(logger, processName, "./" + processName + ".jar")) {
-				IndexingUtils.markNightlyIndexNeeded(aspenConn, logger);
 				disconnectDatabase(aspenConn);
 				break;
 			}
@@ -108,19 +105,15 @@ public class OmekaExportMain {
 
 			disconnectDatabase(aspenConn);
 
-			if (IndexingUtils.isNightlyIndexRunning(configIni, serverName, logger)) {
-				System.exit(0);
-			} else {
-				try {
-					System.gc();
-					if (numSettingsUpdated > 0) {
-						Thread.sleep(1000 * 60);
-					} else {
-						Thread.sleep(1000 * 60 * 5);
-					}
-				} catch (InterruptedException e) {
-					logger.info("Thread was interrupted");
+			try {
+				System.gc();
+				if (numSettingsUpdated > 0) {
+					Thread.sleep(1000 * 60);
+				} else {
+					Thread.sleep(1000 * 60 * 5);
 				}
+			} catch (InterruptedException e) {
+				logger.info("Thread was interrupted");
 			}
 		}
 
