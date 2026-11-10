@@ -160,7 +160,7 @@ function getUpdates26_11_00(): array {
 			'description' => 'Register the Omeka module',
 			'continueOnError' => false,
 			'sql' => [
-				"INSERT IGNORE INTO modules (name, indexName, backgroundProcess, logClassPath, logClassName, settingsClassPath, settingsClassName) VALUES ('Omeka', 'grouped_works', 'omeka_export', '/sys/Omeka/OmekaExportLogEntry.php', 'OmekaExportLogEntry', '/sys/Omeka/OmekaSetting.php', 'OmekaSetting')",
+				"INSERT IGNORE INTO modules (name, indexName, backgroundProcess, logClassPath, logClassName, settingsClassPath, settingsClassName) VALUES ('Omeka', 'open_archives', 'omeka_export', '/sys/Omeka/OmekaExportLogEntry.php', 'OmekaExportLogEntry', '/sys/Omeka/OmekaSetting.php', 'OmekaSetting')",
 			]
 		], //omeka_module
 		'omeka_permission' => [
