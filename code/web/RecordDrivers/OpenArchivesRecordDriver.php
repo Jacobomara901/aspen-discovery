@@ -39,6 +39,7 @@ class OpenArchivesRecordDriver extends IndexRecordDriver {
 		$interface->assign('id', $this->getId());
 		$interface->assign('bookCoverUrl', $this->getBookcoverUrl('small'));
 		$interface->assign('openArchiveUrl', $this->getLinkUrl());
+		$interface->assign('openArchiveTarget', $this->hasAspenRecord() ? '' : '_blank');
 		$interface->assign('title', $this->getTitle());
 		if (isset($this->fields['description'])) {
 			$interface->assign('description', $this->getDescription());
@@ -108,7 +109,7 @@ class OpenArchivesRecordDriver extends IndexRecordDriver {
 
 	public function getBrowseResult() {
 		global $interface;
-		$interface->assign('openInNewWindow', true);
+		$interface->assign('openInNewWindow', !$this->hasAspenRecord());
 		$interface->assign('onclick', "AspenDiscovery.OpenArchives.trackUsage('{$this->getId()}')");
 		return parent::getBrowseResult();
 	}
@@ -128,6 +129,10 @@ class OpenArchivesRecordDriver extends IndexRecordDriver {
 
 	private function getAspenRecordPageUrl(): ?string {
 		return self::getAspenRecordUrl($this->fields['aspen_record_id'] ?? null);
+	}
+
+	private function hasAspenRecord(): bool {
+		return $this->getAspenRecordPageUrl() != null;
 	}
 
 	public static function getAspenRecordUrl(?string $aspenRecordId): ?string {
