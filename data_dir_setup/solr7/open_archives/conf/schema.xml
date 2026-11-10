@@ -126,6 +126,7 @@
 		<field name="date" type="date" indexed="true" stored="true" multiValued="true" required="false"/>
 		<field name="date_text" type="unchanged_string" indexed="true" stored="true" multiValued="true" required="false"/>
 		<field name="scope_has_related_records" type="unchanged_string" indexed="true" stored="false" multiValued="true"/>
+		<field name="file_text" type="searchable_text" indexed="true" stored="false" multiValued="true"/>
 
 		<!-- Field to get random titles -->
 		<dynamicField name="random*" type="random" indexed="true" stored="true"/>
