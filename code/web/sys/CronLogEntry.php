@@ -89,7 +89,18 @@ class CronLogEntry extends DataObject {
 		if ($this->skipLogging) {
 			return true;
 		}
+		$this->truncateNotes();
 		return parent::update($context);
+	}
+
+	private const MAX_NOTES_LENGTH = 25000;
+
+	private function truncateNotes() : void {
+		$notesTooLong = mb_strlen($this->notes ?? '') > self::MAX_NOTES_LENGTH;
+		if (!$notesTooLong) {
+			return;
+		}
+		$this->notes = mb_substr($this->notes, 0, self::MAX_NOTES_LENGTH) . ' more data was truncated';
 	}
 
 }
