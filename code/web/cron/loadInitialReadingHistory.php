@@ -16,15 +16,22 @@ require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../bootstrap_aspen.php';
 require_once ROOT_DIR . '/sys/ReadingHistoryEntry.php';
 require_once ROOT_DIR . '/sys/CronLogEntry.php';
-$cronLogEntry = new CronLogEntry();
-$cronLogEntry->startTime = time();
-$cronLogEntry->name = 'Load Initial Reading History';
-$cronLogEntry->insert();
 
 global $configArray;
 global $serverName;
 global $aspen_db;
 global $logger;
+
+$lockStmt = $aspen_db->query("SELECT GET_LOCK(LEFT(CONCAT('load_initial_reading_history.', DATABASE()), 64), 0)");
+$lockAcquired = $lockStmt->fetchColumn() == 1;
+if (!$lockAcquired) {
+	exit(0);
+}
+
+$cronLogEntry = new CronLogEntry();
+$cronLogEntry->startTime = time();
+$cronLogEntry->name = 'Load Initial Reading History';
+$cronLogEntry->insert();
 
 set_time_limit(0);
 
