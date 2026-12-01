@@ -171,6 +171,15 @@ class KohaRecordProcessor extends IlsRecordProcessor {
 		return !inTransitItems.contains(itemInfo.getItemIdentifier()) && groupedStatus.equals("On Shelf") || (settings.getTreatLibraryUseOnlyGroupedStatusesAsAvailable() && groupedStatus.equals("Library Use Only"));
 	}
 
+	@Override
+	protected boolean isStatusSuppressed(ItemStatus itemStatus) {
+		String status = itemStatus.getOriginalValue();
+		if (status == null) {
+			return false;
+		}
+		return statusesToSuppress.stream().anyMatch(status::equalsIgnoreCase);
+	}
+
 	private final HashSet<String> additionalStatuses = new HashSet<>();
 	protected ItemStatus getItemStatus(DataField itemField, String recordIdentifier){
 		String itemIdentifier = MarcUtil.getItemSubfieldData(settings.getItemRecordNumberSubfield(), itemField, indexer.getLogEntry(), logger);
