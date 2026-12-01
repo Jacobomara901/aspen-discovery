@@ -873,6 +873,10 @@ abstract class IlsRecordProcessor extends MarcRecordProcessor {
 		return "Unknown Source";
 	}
 
+	protected boolean isStatusSuppressed(ItemStatus itemStatus) {
+		return statusesToSuppress.contains(itemStatus.getOriginalValue());
+	}
+
 	private SimpleDateFormat lastCheckInFormatter = null;
 	ItemInfoWithNotes createPrintIlsItem(AbstractGroupedWorkSolr groupedWork, RecordInfo recordInfo, org.marc4j.marc.Record record, DataField itemField, StringBuilder suppressionNotes) {
 		if (lastCheckInFormatter == null && settings.getLastCheckinFormat() != null && !settings.getLastCheckinFormat().isEmpty()){
@@ -889,7 +893,7 @@ abstract class IlsRecordProcessor extends MarcRecordProcessor {
 		itemInfo.setItemIdentifier(itemIdentifier);
 
 		ItemStatus itemStatus = getItemStatus(itemField, recordInfo.getRecordIdentifier());
-		if (statusesToSuppress.contains(itemStatus.getOriginalValue())){
+		if (isStatusSuppressed(itemStatus)){
 			suppressionNotes.append(itemInfo.getItemIdentifier()).append(" status matched suppression table<br/>");
 			return new ItemInfoWithNotes(null, suppressionNotes);
 		}
